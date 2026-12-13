@@ -16,6 +16,8 @@
 - `nb_ai.py` — AI 엔진 (AI ① 칸별 유입 인원 · AI ② 추천 수락 확률 · 피드백 응답률 보정 · 팀 배정 시뮬레이션)
 - `nb_ui.py` — AI 엔진 화면용 공용 UI
 
+- `?demo=1` — 발표용 시연 웹 (`frontend/demo`, `demo_data.py`): 하루(11/17 화)를 실제 앱 화면으로 재현. 서버 데이터는 건드리지 않음. 자세한 건 `frontend/demo/README.md`
+
 반응형: 폰(~599px)은 전체 화면, 태블릿(600~1023px)은 폰 틀, 데스크톱(1024px~)은 2단 화면입니다.
 `frontend/*/nb-core.js`, `nb-bridge.js`는 두 폴더에 같은 파일이 들어 있습니다.
 

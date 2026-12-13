@@ -5,4 +5,7 @@ st.set_page_config(page_title="눈치밥", page_icon="🍚", layout="wide", init
 
 import nb_bridge as br  # noqa: E402
 
-br.mount("student", view="student")
+if st.query_params.get("demo") == "1":  # 발표용 시연 웹 (하루 재현)
+    br.mount_demo()
+else:
+    br.mount("student", view="student")

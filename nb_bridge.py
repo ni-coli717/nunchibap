@@ -96,3 +96,16 @@ def mount(name: str, view: str, key: str | None = None, every: int = 4) -> None:
             st.rerun(scope="fragment")
 
     _live()
+
+
+def mount_demo() -> None:
+    """시연용 웹 (?demo=1). 발표 중에 보여 주는 하루 재현 화면 — frontend/demo.
+
+    학생 앱·관리자 웹은 실제 화면(frontend/student · admin)을 그대로 띄우고, 데이터는 시연 웹 안(브라우저 메모리)에서만 돈다.
+    서버 data/state.json 은 읽지도 쓰지도 않는다. 학생·관리자 컴포넌트는 파일을 내려받을 주소만 필요해서 등록만 한다.
+    """
+    st.markdown(CHROME, unsafe_allow_html=True)
+    _component("student")
+    _component("admin")
+    _component("demo")(key="nb_demo", default=None)
+
