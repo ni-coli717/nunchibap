@@ -1,468 +1,323 @@
 'use strict';
-// 눈치밥 시연 웹 · 진행 담당. (코넥트 시연 웹과 같은 방식)
-// 화면은 실제 앱(frontend/student · frontend/admin)을 그대로 띄우고, Streamlit 서버가 하던 일(상태 보내기·저장 응답)만 여기서 대신한다.
-// 숫자는 지어내지 않는다: 혼잡·대기·추천·보정 값은 앱과 같은 계산(nb-core.js)으로, AI 값은 data.js(python demo_data.py)에서 가져온다.
-//
-// 진행 방식
-// - 위쪽 띠: 흐름(입력 → 처리 → 출력, 다시 보정). 지금 장면 칸이 노랗게 표시된다.
-// - 안내 카드: 눌러야 할 곳 옆에 뜬다. 움직이는 동안은 '보고 있는 것'을 말하고, 끝나면 다음에 누를 곳을 가리킨다.
-// - 장면 안의 움직임만 자동으로 흐르고, 다음 장면은 반드시 클릭(카드 단추 또는 → 키)으로만 넘어간다.
+// 눈치밥 시연 웹 (발표 3분)
+// PART 01 · 사용 흐름: 가운데 폰 하나로 학생이 쓰는 순서만 보여 준다.
+// PART 02 · 시스템 안쪽: 폰이 오른쪽으로 가고, 왼쪽에 같은 데이터로 움직이는 시각화가 붙는다.
+// 모든 숫자는 school.js 의 같은 계산(학년별 유입 → 대기행렬 → 추천)에서 나온다. 하드코딩한 추천 시간 없음.
+// 진행: 단계(step)마다 상태를 '장면 시작 상태 + 앞 단계들'로 다시 계산한다 → 이전으로 가도 중복 반영이 없다.
 (function () {
-const D = window.DEMO, $ = id => document.getElementById(id);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const clone = o => JSON.parse(JSON.stringify(o));
-const pad = n => (n < 10 ? '0' : '') + n;
-const [Y, M, DD] = D.day.split('-').map(Number), [NY, NM, ND] = D.next.split('-').map(Number);
-const DAY = new Date(Y, M - 1, DD), NEXT = new Date(NY, NM - 1, ND);
-// 시연 시각은 발표 노트북의 현지 시각 기준(앱도 현지 시각으로 그린다)
-const T = hm => new Date(Y, M - 1, DD, +hm.slice(0, 2), +hm.slice(3)).getTime();
-const hhmm = ms => { const d = new Date(ms); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
-const WD = ['일', '월', '화', '수', '목', '금', '토'];
-const KW = { f: '여유', m: '보통', b: '꽉 참', y: '내 예약' };
-const lv = (k, txt) => `<span class="lv ${k}">${esc(txt || KW[k])}</span>`;
-const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-// 배포본(Streamlit 컴포넌트 · ?demo=1) 안에서 도는지
-const EMBED = /\/component\//.test(location.pathname);
-const FRAMED = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+const N = window.NBS, $ = id => document.getElementById(id), clone = o => JSON.parse(JSON.stringify(o));
+const KW = { f: '여유', m: '보통', b: '혼잡' }, lv = k => `<span class="lv k-${k}">${KW[k]}</span>`;
+const SH = n => n.slice(1);                     // 이예니 → 예니 (아바타 글자)
+const T = N.TEAM, MEM = T.members, US = T.id;
+const EMBED = /\/component\//.test(location.pathname), FRAMED = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
 if (EMBED && FRAMED) try { window.parent.postMessage({ isStreamlitMessage: true, apiVersion: 1, type: 'streamlit:componentReady' }, '*'); } catch (e) { /* 무시 */ }
-const wait = ms => new Promise(r => setTimeout(r, ms));
-const APP_BASE = name => new URL(EMBED ? `../nb_bridge.nunchibap_${name}/` : `../${name}/`, location.href).href;
 
-// ------------------------------------------------------------------ 속도 (S 설정 · 기본 '느리게')
-const SPEEDS = { slow: 1, normal: .7, fast: .45 };
-let speedKey = 'slow'; try { speedKey = localStorage.getItem('nunchibap.demo.speed') || 'slow'; } catch (e) { /* 무시 */ }
-if (!SPEEDS[speedKey]) speedKey = 'slow';
-const dur = ms => reduced() ? Math.min(ms, 200) : ms * SPEEDS[speedKey];
+// ------------------------------------------------------------------ 계산 도우미 (모두 school.js)
+const Q = m => N.queue(m), row = (m, t) => Q(m).find(r => r.time === t), us = m => N.group(m, US);
+const top3 = (m, want, from) => N.recommend(m, US, want, from).slice(0, 3);
+const tvBest = (m, now) => {       // 교실 TV: 지금 이후 ~ 12:25 중 대기가 가장 짧은 칸 (예정 인원 그대로)
+  const q = Q(m).filter(r => N.mins(r.time) >= N.mins(now) && N.mins(r.time) <= N.mins(N.SCHOOL.recommendUntil));
+  return q.slice().sort((a, b) => a.wait - b.wait || N.mins(a.time) - N.mins(b.time))[0];
+};
+const slotOf = clock => N.hm(Math.min(N.mins('12:35'), Math.floor(N.mins(clock) / 5) * 5));
 
-// ------------------------------------------------------------------ 상태 (서버 data/state.json 대신 · 이 탭 메모리에만)
-let i = 0, now = T('07:10'), runId = 0, started = false, rev = 1;
-let S = clone(D.state);
-const frames = { student: $('app-student'), admin: $('app-admin') }, ready = { student: false, admin: false };
-const W = n => frames[n].contentWindow, doc = n => { try { return W(n).document; } catch (e) { return null; } };
-const CANCEL = Symbol('cancel');
-const alive = id => { if (id !== runId) throw CANCEL; };
-const pause = async (ms, id) => { await wait(dur(ms)); alive(id); };
-
-// 앱과 같은 계산을 바깥에서도 쓴다(카드·설명 판의 숫자). 저장은 하지 않는다.
-function calc(state, ai) { NB.setPersist(() => {}); NB.hydrate(state); NB.setAI(ai || null); return NB; }
-const aiFor = ms => ms < T(S.settings.deadline) ? D.ai : D.ai_next;
-
-// 실제 앱에 보내는 자료 (nb_bridge.mount 가 보내던 것과 같은 모양)
-function send(n, ack) {
-  if (!ready[n]) return;
-  try { W(n).__demo?.setNow(now); } catch (e) { /* 무시 */ }
-  W(n).postMessage({ type: 'streamlit:render', args: { state: clone(S), rev, view: n, ai: aiFor(now), ack: ack || null } }, '*');
-}
-function push() { rev++; S._rev = rev; send('student'); send('admin'); }
-// 화면에서 바뀐 묶음(patch)을 서버처럼 합친다 (nb_bridge.apply_patch 와 같은 규칙)
-function applyPatch(p) {
-  Object.keys(p || {}).forEach(k => {
-    if (!(k in D.state)) return;
-    if (k === 'settings' && p[k] && typeof p[k] === 'object') S.settings = { ...S.settings, ...p[k] }; else S[k] = p[k];
-  });
-}
-let onPatch = null;
-window.DEMO_HOST = { now: () => now, key: e => key(e) };
-window.addEventListener('message', e => {
-  const n = e.source === W('student') ? 'student' : e.source === W('admin') ? 'admin' : null;
-  if (!n || !e.data?.isStreamlitMessage) return;
-  if (e.data.type === 'streamlit:componentReady') { ready[n] = true; injectStyle(n); watchHints(n); send(n); if (!started && ready.student && ready.admin) { started = true; setTimeout(() => go(0), 300); } }
-  if (e.data.type === 'streamlit:setComponentValue') {
-    const v = e.data.value || {};
-    if (v.patch && Object.keys(v.patch).length) applyPatch(v.patch);
-    rev++; S._rev = rev; send(n, v.nonce); send(n === 'student' ? 'admin' : 'student');
-    const f = onPatch; f && f(n, v);
-  }
-});
-
-// ------------------------------------------------------------------ 시계
-function setClock() { $('clock').textContent = hhmm(now); drawBig(); }
-function drawBig() {
-  const b = $('bigclock'); if (!b || b.hidden) return;
-  const [h, m] = hhmm(now).split(':').map(Number);
-  $('bc-time').textContent = hhmm(now);
-  $('bc-min').setAttribute('transform', `rotate(${m * 6} 32 32)`); $('bc-hour').setAttribute('transform', `rotate(${(h % 12) * 30 + m * .5} 32 32)`);
-}
-function showBig(on) {
-  const b = $('bigclock');
-  if (on) { b.hidden = false; b.classList.remove('out'); drawBig(); return; }
-  if (b.hidden) return; b.classList.add('out');
-  const c = $('clock'); c.classList.remove('land'); void c.offsetWidth; c.classList.add('land');
-  setTimeout(() => { if (b.classList.contains('out')) b.hidden = true; }, 260);
-}
-// 시계를 to 까지 흘린다(ease-in-out). 분이 바뀔 때마다 앱에 다시 보낸다(교실 배정표의 'N분 뒤'가 줄어든다).
-function tween(to, ms, id) {
-  return new Promise(res => {
-    const from = now; ms = dur(ms);
-    if (from === to || ms <= 1) { now = to; setClock(); push(); res(); return; }
-    const t0 = performance.now(); let last = hhmm(now);
-    const tick = t => {
-      if (id !== runId) { res(); return; }
-      const p = Math.min(1, (t - t0) / ms), e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
-      now = p < 1 ? Math.round((from + (to - from) * e) / 60000) * 60000 : to; setClock();
-      if (hhmm(now) !== last) { last = hhmm(now); push(); }
-      if (p < 1) requestAnimationFrame(tick); else res();
-    };
-    requestAnimationFrame(tick);
-  });
-}
-async function setTime(hm, id) { now = T(hm); setClock(); push(); await wait(60); alive(id); }
-
-// ------------------------------------------------------------------ 앱 화면 위 맥박 표시 · 누름 기다리기
-function injectStyle(n) {
-  const d = doc(n); if (!d || d.getElementById('demo-style')) return;
-  const st = d.createElement('style'); st.id = 'demo-style';
-  st.textContent = `@keyframes demoPulse{0%{box-shadow:0 0 0 3px #FFE14D,0 0 0 5px #111}70%{box-shadow:0 0 0 12px rgba(255,225,77,0),0 0 0 16px rgba(17,17,17,0)}100%{box-shadow:0 0 0 3px #FFE14D,0 0 0 5px #111}}
-  .demo-hint{animation:demoPulse 1.4s cubic-bezier(.23,1,.32,1) infinite!important;cursor:pointer;position:relative;z-index:3}
-  .demo-mark{outline:4px solid #FFE14D!important;outline-offset:2px;box-shadow:0 0 0 7px #111!important;position:relative;z-index:3}
-  @media (prefers-reduced-motion:reduce){.demo-hint{animation:none!important;box-shadow:0 0 0 3px #FFE14D,0 0 0 5px #111}}
-  /* 시연에 쓰지 않는 요소: 관리자 → 학생 앱 링크, 가입 화면의 예시 단추 */
-  .side-link,[data-act="nav"],[data-act="toStudent"]{pointer-events:none}`;
-  d.head.appendChild(st);
-}
-// 앱은 그릴 때마다 화면을 새로 만든다. 그래서 선택자로 기억해 두었다가 다시 그려질 때마다 표시를 다시 얹고(MutationObserver),
-// 누르는 건 문서에서 먼저 받는다(pointerdown, 캡처 단계).
-let hintF = null, hintSel = null, hintCb = null, markF = null, markSel = null;
-function applyHint() {
-  ['student', 'admin'].forEach(n => {
-    const d = doc(n); if (!d) return;
-    d.querySelectorAll('.demo-hint').forEach(x => { if (n !== hintF || !x.matches(hintSel)) x.classList.remove('demo-hint'); });
-    d.querySelectorAll('.demo-mark').forEach(x => { if (n !== markF || !(typeof markSel === 'string' ? x.matches(markSel) : x === markSel(d))) x.classList.remove('demo-mark'); });
-    if (n === hintF && hintSel) { const el = d.querySelector(hintSel); if (el) el.classList.add('demo-hint'); }
-    if (n === markF && markSel) { const el = typeof markSel === 'string' ? d.querySelector(markSel) : markSel(d); if (el) el.classList.add('demo-mark'); }
-  });
-}
-const watched = {};
-function watchHints(n) {
-  const d = doc(n); if (!d || watched[n] === d) return; watched[n] = d;
-  let raf = 0; new MutationObserver(() => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; applyHint(); }); }).observe(d.body, { childList: true, subtree: true });
-  d.addEventListener('pointerdown', e => {
-    if (n !== hintF || !hintSel) return; const t = e.target.closest?.(hintSel); if (!t || t.disabled) return;
-    const cb = hintCb; hint(null); cb && setTimeout(cb, 0);
-  }, true);
-}
-function hint(f, sel, cb) { hintF = f || null; hintSel = sel || null; hintCb = cb || null; applyHint(); }
-function mark(f, sel) { markF = f || null; markSel = sel || null; applyHint(); }
-// 앱 화면의 sel 을 누를 때까지 기다린다(누름은 앱에도 그대로 간다)
-function tapApp(f, sel, id) { return new Promise(res => hint(f, sel, () => res())).then(() => alive(id)); }
-async function appEl(f, sel, id, ok = () => true) { for (;;) { const el = typeof sel === 'string' ? doc(f)?.querySelector(sel) : sel(doc(f)); if (el && ok(el)) return el; await wait(120); alive(id); } }
-function clickApp(f, sel) { const el = doc(f)?.querySelector(sel); if (el) el.click(); return !!el; }
-function studentHome() { clickApp('student', '[data-act="recClose"]'); clickApp('student', '[data-act="go"][data-arg="home"]'); }
-function adminTab(tab) { clickApp('admin', `[data-act="tab"][data-arg="${tab}"]`); }
-const ourRow = d => d && [...d.querySelectorAll('.brow')].find(x => x.textContent.includes('우리 팀'));
-
-// ------------------------------------------------------------------ 흐름 (위쪽 띠)
-const FLOW = [['light'], ['book'], ['ai', 'queue'], ['board'], ['fb'], ['ai', 'queue']];
-function updateFlow() {
-  const cur = new Set(FLOW[i]), seen = new Set(FLOW.slice(0, i).flat());
-  document.querySelectorAll('#flow [data-node]').forEach(n => { const k = n.dataset.node; n.className = cur.has(k) ? 'cur' : seen.has(k) ? 'seen' : ''; });
-}
-// 피드백 → AI 예측 으로 돌아가는 점선 고리 (글자 위치를 재서 그린다)
-function drawBack() {
-  const f = $('flow'), fb = f.querySelector('[data-node=fb]'), ai = f.querySelector('[data-node=ai]');
-  const r0 = f.getBoundingClientRect(), a = fb.getBoundingClientRect(), b = ai.getBoundingClientRect();
-  const x1 = a.left + a.width / 2 - r0.left, x2 = b.left + b.width / 2 - r0.left, y0 = a.bottom - r0.top + 3, y1 = y0 + 13;
-  const svg = f.querySelector('.back'); svg.setAttribute('width', r0.width); svg.setAttribute('height', r0.height);
-  svg.querySelector('path').setAttribute('d', `M${x1} ${y0}V${y1}H${x2}V${y0 + 2}M${x2 - 4} ${y0 + 6}l4 -4 4 4`);
-  const l = f.querySelector('.learn-label'); l.style.left = ((x1 + x2) / 2) + 'px'; l.style.top = (y1 - 7) + 'px';
-}
-function learnFlow() { const f = $('flow'); f.classList.remove('learn'); void f.offsetWidth; f.classList.add('learn'); }
-
-// ------------------------------------------------------------------ 무대: 학생 폰 / 관리자 웹
-let showing = 'student';
-function show(n) { showing = n; $('stage').classList.toggle('on-admin', n === 'admin'); frames.admin.hidden = n !== 'admin'; }
-
-// ------------------------------------------------------------------ 안내 카드
-// o = {step, big, small, act:{text}|{button,onClick}|{watch}, target:{f,app}|{f,find}|{el}, side:'right'|'left'|'below'|'above'}
-let card = null, cardTimer = null, cardFn = null;
-function showCard(o) {
-  const el = $('card'); card = o; cardFn = o.act?.onClick || null;
-  $('c-step').textContent = o.step || '';
-  $('c-big').innerHTML = o.big || ''; $('c-small').innerHTML = o.small || ''; $('c-small').hidden = !o.small;
-  const a = $('c-act'); a.hidden = !o.act; a.className = 'c-act' + (o.act?.button ? ' has-btn' : '');
-  if (o.act?.button) a.innerHTML = `<button type="button" class="go">${esc(o.act.button)} ▸</button>`;
-  else if (o.act?.text) a.innerHTML = `<svg viewBox="0 0 22 22" aria-hidden="true"><rect x="2" y="2" width="18" height="18" fill="#FFE14D" stroke="#111" stroke-width="2"/><rect x="7" y="7" width="8" height="8" fill="#111"/></svg>${esc(o.act.text)}`;
-  else if (o.act?.watch) a.innerHTML = `<span class="watch">${esc(o.act.watch)}</span>`;
-  const b = a.querySelector('button'); if (b) b.onclick = () => { const f = cardFn; cardFn = null; f && f(); };
-  const body = $('c-body'); body.classList.remove('swap'); void body.offsetWidth; body.classList.add('swap');
-  if (el.hidden) { el.hidden = false; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); placeCard(true); } else placeCard(false);
-  clearInterval(cardTimer); cardTimer = setInterval(() => placeCard(false), 200);
-}
-function hideCard() { clearInterval(cardTimer); card = null; cardFn = null; $('card').hidden = true; }
-function targetRect(t) {
-  if (!t) return null; const s = $('stage').getBoundingClientRect();
-  if (t.app || t.find) {
-    const d = doc(t.f); const e = d && (t.find ? t.find(d) : d.querySelector(t.app)); if (!e) return null;
-    const b = e.getBoundingClientRect(), fr = frames[t.f].getBoundingClientRect(); if (!b.width && !b.height) return null;
-    const top = Math.max(b.top, 0), bottom = Math.min(b.bottom, fr.height);   // 앱 안에서 스크롤로 가려진 부분은 뺀다
-    return { left: fr.left - s.left + b.left, top: fr.top - s.top + top, right: fr.left - s.left + b.right, bottom: fr.top - s.top + Math.max(top + 4, bottom) };
-  }
-  if (t.el) { const e = $(t.el); if (!e || e.hidden) return null; const b = e.getBoundingClientRect(); return { left: b.left - s.left, top: b.top - s.top, right: b.right - s.left, bottom: b.bottom - s.top }; }
-  return null;
-}
-function placeCard(first) {
-  if (!card) return; const el = $('card'), st = $('stage');
-  const Wd = st.clientWidth, Hd = st.clientHeight, cw = el.offsetWidth, ch = el.offsetHeight, G = 16, r = targetRect(card.target);
-  let side = r ? card.side || 'right' : 'none', x, y, tail = 0;
-  if (!r) {   // 가리킬 곳이 없으면 폰 오른쪽 가운데(관리자 화면이면 가운데)
-    const p = $('phone').getBoundingClientRect(), s = st.getBoundingClientRect();
-    x = showing === 'student' && !$('phone').hidden ? p.right - s.left + 48 : (Wd - cw) / 2; y = (Hd - ch) / 2;
-  } else {
-    const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
-    const ph = card.target.f === 'student' && !$('phone').hidden ? $('phone').getBoundingClientRect().right - st.getBoundingClientRect().left : -1;
-    if (side === 'right') { x = Math.max(r.right, ph + 8) + 20; if (x + cw > Wd - G) side = 'left'; }
-    if (side === 'left') { x = r.left - 20 - cw; if (x < G) { side = 'below'; } }
-    if (side === 'right' || side === 'left') y = card.dy != null ? r.top + card.dy : cy - ch / 2;
-    if (side === 'below') { x = cx - 60; y = r.bottom + 20; if (y + ch > Hd - G) side = 'above'; }
-    if (side === 'above') { x = cx - 60; y = r.top - 20 - ch; }
-    x = Math.max(G, Math.min(Wd - cw - G, x)); y = Math.max(G, Math.min(Hd - ch - G, y));
-    tail = side === 'below' || side === 'above' ? Math.max(22, Math.min(cw - 22, cx - x)) : Math.max(22, Math.min(ch - 22, cy - y));
-  }
-  el.dataset.side = side; el.style.setProperty('--tail', tail + 'px');
-  el.classList.toggle('moving', !first);
-  el.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
-}
-window.addEventListener('resize', () => { placeCard(true); drawBack(); });
-
-// ------------------------------------------------------------------ 설명 판
-function showOver(html) { const o = $('over'); o.innerHTML = html; o.hidden = false; o.style.animation = 'none'; void o.offsetWidth; o.style.animation = ''; }
-function stopOver() { $('over').hidden = true; $('over').innerHTML = ''; }
-
-// ------------------------------------------------------------------ 장면 사이의 상태
-// 장면을 건너뛰거나 되돌아가면, 그 장면이 시작할 때의 상태를 앱과 같은 계산으로 다시 만든다.
-const PICK = '12:20';
-function bookRec(st) {   // 장면 2: 12:20(꽉 참) → 추천 1순위 수락 (학생 앱 'choose' 와 같은 계산)
-  const N = calc(st, D.ai), top = N.recommend(DAY, PICK)[0]; if (!top) return;
-  N.book(DAY, top.time, '추천 수락'); st.recLog.push({ date: N.dateKey(DAY), from: PICK, to: top.time, accepted: true }); st.user.points = (st.user.points || 0) + top.pt;
-}
-function sendFb(st) {    // 장면 5: 하교 후 기록 (학생 앱 'sendfb' 와 같은 계산)
-  const N = calc(st, D.ai);
-  N.sendFeedback(DAY, { ate: '예', timing: '예약대로', bucket: '0~3분', present: st.team.members.map(m => m.name) });
-}
-const booked = st => st.recLog.some(r => r.date === D.day && r.accepted);
-const fbDone = st => st.feedback.some(f => f.date === D.day);
-function stateFor(n) { const st = clone(D.state); if (n >= 2) bookRec(st); if (n >= 5) sendFb(st); return st; }
-function ensure(n) { if (n >= 2 && !booked(S)) bookRec(S); if (n >= 5 && !fbDone(S)) sendFb(S); }
-
-// ------------------------------------------------------------------ 장면
-const SCENES = [
-  { name: '혼잡 미리 보기', run: sceneLight },
-  { name: '예약 · 추천', run: sceneBook },
-  { name: 'AI 예측', run: sceneAI },
-  { name: '교실 배정표', run: sceneBoard },
-  { name: '하교 후 기록', run: sceneFeedback },
-  { name: '다시 보정', run: sceneLoop },
+// ------------------------------------------------------------------ 장면과 단계
+const SCENES = ['사용 흐름', '팀원 참석', '시간 변경', '추천 갱신', '점심 예외', '하교 후 기록'];
+const base = (part, ui) => ({ m: N.initial(), ui: { part, screen: 'home', clock: '07:10', sel: null, sheet: false, fb: {}, ...ui } });
+const P1REC = () => top3(N.initial(), '12:10', '12:10')[0];
+const s4Go = () => tvBest(N.initial(), '12:10').time;    // 장면 4에서 TV를 보고 출발한 시각
+const START = [
+  () => base(1, { screen: 'home', clock: '07:10' }),
+  () => base(2, { screen: 'team', clock: '07:10' }),
+  () => base(2, { screen: 'time', clock: '07:12', sel: T.usual }),
+  () => { const s = base(2, { screen: 'next', clock: '07:20', k: -1 }); s.m = N.move(s.m, US, P1REC().time); return s; },
+  () => base(2, { screen: 'tv', clock: '12:05', ph: 0 }),
+  () => base(2, { screen: 'feedback', clock: '16:35', fb: {}, went: s4Go() }),
 ];
-function go(n) {
-  n = Math.max(0, Math.min(SCENES.length - 1, n));
-  const id = ++runId;
-  if (n <= i || n > i + 1) { S = stateFor(n); } else ensure(n);
-  i = n;
-  $('scene-name').textContent = SCENES[i].name; $('count').textContent = `${i + 1} / ${SCENES.length}`;
-  stopOver(); hint(null); mark(null); hideCard(); $('bigclock').hidden = true; $('phone').hidden = false; updateFlow(); $('flow').classList.remove('learn'); onPatch = null;
-  SCENES[i].run(id).catch(e => { if (e !== CANCEL) console.error(e); });
-}
-const next = () => go(i + 1);
+const set = (s, ui) => ({ ...s, ui: { ...s.ui, ...ui } });
 
-// 장면 1 · 등교 전 07:10 — 오늘 혼잡(신호등)과 정기 예약
-// 카드 문구 규칙: 문장으로 끝내지 않는다 · 작은 줄은 제목에 없는 새 정보 하나만
-async function sceneLight(id) {
-  show('student'); await setTime('07:10', id); studentHome();
-  await appEl('student', '.hcell', id);
-  const N = calc(clone(S), D.ai), b = N.currentBooking(DAY), rows = N.queue(DAY), br = b && N.slotRow(rows, b.slot);
-  const full = rows.filter(r => r.kind === 'b').map(r => r.time);
-  await new Promise(res => showCard({ big: `${M}월 ${DD}일 ${WD[DAY.getDay()]}요일<br>2학년 3반 박유건 팀의 하루`, small: '실제 앱 화면 · 시연용 하루 (서버에 저장 안 함)',
-    act: { button: '07:10 등교 전', onClick: res } }));
-  alive(id);
-  mark('student', '.hcell:nth-child(3)');
-  showCard({ step: '1 / 2', big: `오늘 예상 혼잡`, small: `${full.join(' · ')} ${lv('b')} · 나머지는 ${lv('m')} ${lv('f')}`, target: { f: 'student', app: '.hcell:nth-child(3)' }, side: 'right' });
-  await pause(3200, id);
-  mark('student', '.postit');
-  showCard({ step: '2 / 2', big: `정기 예약 <span class="mono">${b ? b.slot : '—'}</span> · 대기 약 ${br ? br.wait : 0}분`, small: `매주 ${WD[DAY.getDay()]}요일 자동 · 팀 ${N.teamCount()}명`,
-    act: { button: '오늘만 12:20으로', onClick: next }, target: { f: 'student', app: '.postit' }, side: 'right' });
-}
+const STEPS = [
+  // ---- PART 01 (가운데 폰 · 쓰는 순서만)
+  { sc: 0, hint: 'toTeam', cap: s => ['07:10 · 등교 전', '오늘 언제 먹으러 갈까?', `앱을 열면 시간대별 <b>예상 대기</b>와 우리 팀 방문 예정이 보임`], apply: s => s },
+  { sc: 0, hint: 'toTime', cap: s => ['팀', `${T.name} ${MEM.length}명`, '팀 단위로 같이 감 · 대표 한 명이 정함'], apply: s => set(s, { screen: 'team' }) },
+  { sc: 0, hint: 't-12:10', cap: s => ['방문 시간', '평소엔 12:05', '시간마다 예상 대기 · 2학년은 12:05부터 입장'], apply: s => set(s, { screen: 'time', sel: T.usual }) },
+  { sc: 0, hint: 'rec', cap: s => ['방문 시간', `12:10은 ${KW[row(s.m, '12:10').kind]}`, `예상 대기 약 <b>${row(s.m, '12:10').wait}분</b>`], apply: s => set(s, { sel: '12:10' }) },
+  { sc: 0, hint: 'r-top', cap: s => ['추천', '덜 붐비는 시간 추천', '우리 팀이 옮겨 갔을 때의 대기까지 계산'], apply: s => set(s, { sheet: true, want: '12:10', from: '12:10' }) },
+  { sc: 0, hint: 'toFb', cap: s => ['확정', `${us(s.m).slot} 확정`, `예상 대기 약 <b>${row(s.m, us(s.m).slot).wait}분</b> · 아침에 한 번이면 끝`], apply: s => ({ m: N.move(s.m, US, P1REC().time), ui: { ...s.ui, screen: 'confirm', sheet: false } }) },
+  { sc: 0, hint: 'send', cap: s => ['16:35 · 하교 후', '실제로 어땠는지 기록', '휴대폰 돌려받은 뒤 30초'], apply: s => set(s, { screen: 'feedback', clock: '16:35', fb: { time: us(s.m).slot, wait: '0~3분' } }) },
+  { sc: 0, hint: 'toP2', cap: s => ['PART 01 끝', '학생이 하는 일은 여기까지', '이제 이 선택들이 학교 전체에 어떻게 반영되는지'], apply: s => set(s, { screen: 'done' }) },
 
-// 장면 2 · 07:12 — 꽉 찬 칸을 고르면 덜 붐비는 칸 추천 → 수락
-async function sceneBook(id) {
-  show('student'); await setTime('07:12', id); studentHome();
-  await appEl('student', '[data-act="go"][data-arg="reserve"]', id);
-  const N = calc(clone(S), D.ai), rows = N.queue(DAY, { booking: null }), p = N.slotRow(rows, PICK), recs = N.recommend(DAY, PICK), top = recs[0];
-  showCard({ step: '1 / 4', big: '‘오늘만 바꾸기’', small: '친구들과 12:20에 먹고 싶을 때', act: { text: '클릭' }, target: { f: 'student', app: '[data-act="go"][data-arg="reserve"]' }, side: 'right' });
-  await pause(300, id); await tapApp('student', '[data-act="go"][data-arg="reserve"]', id);
-  const pickSel = `[data-act="pick"][data-arg="${PICK}"]`;
-  await appEl('student', pickSel, id); await pause(500, id);
-  showCard({ step: '2 / 4', big: `<span class="mono">${PICK}</span> ${lv(p.kind)}`, small: `예상 대기 <b>${p.wait}분</b> · 남은 자리 <b>${p.left}</b>`, act: { text: '클릭' }, target: { f: 'student', app: pickSel }, side: 'right' });
-  await tapApp('student', pickSel, id);
-  await appEl('student', '[data-act="rec"]', id);
-  showCard({ step: '3 / 4', big: '덜 붐비는 시간 추천', small: `팀 ${N.teamCount()}명이 다 들어가는 칸 · 대기 짧고 가까운 순`, act: { text: '클릭' }, target: { f: 'student', app: '[data-act="rec"]' }, side: 'right' });
-  await tapApp('student', '[data-act="rec"]', id);
-  if (!top) { showCard({ big: '들어갈 칸 없음 · 대기 명단', act: { button: 'AI 예측', onClick: next } }); return; }
-  const chooseSel = `[data-act="choose"][data-arg="${top.time}"]`;
-  await appEl('student', chooseSel, id); await pause(900, id);
-  showCard({ step: '4 / 4', big: `<span class="mono">${top.time}</span> · 대기 ${top.wait}분`, small: `<b>${Math.max(0, p.wait - top.wait)}분</b> 덜 기다림 · <b>+${top.pt}P</b>`, act: { text: '클릭' }, target: { f: 'student', app: chooseSel }, side: 'right' });
-  await tapApp('student', chooseSel, id);
-  await appEl('student', '.stamp', id); await pause(1300, id);
-  const got = calc(clone(S), D.ai).currentBooking(DAY);
-  showCard({ big: `<span class="mono">${got ? got.slot : top.time}</span> 예약 확정`, small: `팀 ${N.teamCount()}명 함께 · 교실 화면에도 표시`, act: { button: 'AI 예측 보기', onClick: next }, target: { f: 'student', app: '.stamp' }, side: 'right' });
-}
+  // ---- PART 02 · 1 팀원 참석
+  { sc: 1, hint: 'tg-jy', cap: s => ['PART 02 · 07:10', '이재영: “나 오늘 급식 안 먹을래”', '팀원 한 명의 선택이 학교 전체 예정 인원에 바로 반영'], apply: s => s },
+  { sc: 1, hint: 'tg-jy', cap: s => ['PART 02 · 07:11', '이재영 불참 → 팀 4명', `12:05 예정 <b>${row(s.m, T.usual).arr}명</b> · 오늘 전체 <b>${N.total(s.m)}명</b> · 그런데 이재영: “아 그냥 먹을래”`], apply: s => ({ ...s, m: N.setAbsent(s.m, 'jy', true) }) },
+  { sc: 1, hint: null, cap: s => ['PART 02 · 07:12', '다시 참석 → 5명', `12:05 예정 <b>${row(s.m, T.usual).arr}명</b> · 오늘 전체 <b>${N.total(s.m)}명</b>`], apply: s => ({ ...s, m: N.setAbsent(s.m, 'jy', false) }) },
 
-// 장면 3 · 07:25 — AI ① 칸별 인원 예측 → 대기 계산 → 관리자 대시보드의 피크 예고
-async function sceneAI(id) {
-  show('admin'); await setTime('07:25', id); adminTab('dash');
-  const N = calc(clone(S), D.ai), rows = N.queue(DAY), cap = N.capacity(), rate = S.settings.mu * S.settings.lines;
-  const mx = Math.max(cap + 10, ...rows.map(r => r.pred)) * 1.4, m = D.model;
-  const hot = rows.reduce((a, r) => (r.carry > a.carry ? r : a), rows[0]);
-  const row = (r, k) => `<div class="r" data-k="${k}"><span class="t">${r.time}</span><span class="bars"><i class="res" data-w="${r.arrivals / mx * 100}"></i><i class="pr" data-w="${r.pred / mx * 100}"></i><span class="cap" style="left:${cap / mx * 100}%"></span><b style="left:calc(${r.pred / mx * 100}% + 8px)">${r.arrivals} → ${r.pred}</b></span><span class="w">${r.wait}분</span><span class="k">${lv(r.kind)}</span></div>`;
-  const imp = (m?.importance || []), top = imp[0]?.[1] || 1;
-  showOver(`<div class="label">AI ① 칸별 인원 예측 · ${M}.${DD} ${WD[DAY.getDay()]} · ${esc(S.settings.menu.name)}</div>
-    <h1>예약한 인원 → 실제로 올 인원 → 대기 시간</h1><div class="rule"></div>
-    <div class="pred"><div class="ptab"><div class="hd"><span>시간</span><span>예약 → AI 예측 (예약 안 한 학생 포함)</span><span>대기</span><span>혼잡</span></div>${rows.map(row).join('')}
-      <div class="lg"><span><i style="background:#111"></i>예약</span><span><i style="border:2px solid #111;background:var(--stripe)"></i>AI 예측</span><span><i style="border-left:2px dashed #B42318;width:2px"></i>칸 정원 ${cap}명</span></div></div>
-     <div class="why">
-      <section id="w1"><h2>대기 시간 계산</h2><div class="f">대기 = (앞 칸에서 남은 줄 + 이 칸 예측) ÷ <b>${rate.toFixed(1)}명/분</b></div><div class="muted" style="margin-top:6px">배식 속도 ${S.settings.mu}명/분 × 라인 ${S.settings.lines}개 · 정원 = 속도 × 라인 × 5분 × ${S.settings.factor}</div></section>
-      ${m ? `<section id="w2"><h2>AI가 보는 것</h2><div class="imp">${imp.map(([k, v]) => `<span>${esc(k)}</span><span class="tr"><i data-w="${Math.max(3, v / top * 100)}"></i></span>`).join('')}</div></section>
-      <section id="w3"><h2>칸별 인원 오차 (명)</h2><div class="mae"><s>${m.mae_base.toFixed(1)}</s><span>기본 통계 →</span><b>${m.mae_ai.toFixed(1)}</b><span>AI</span><em>${Math.round(m.gain * 100)}% 줄어듦</em></div><div class="muted" style="margin-top:6px">${esc(m.source)} ${m.days}일로 학습 · 기본 통계보다 나을 때만 AI로 교체</div></section>` : ''}
-     </div></div>`);
-  const over = $('over');
-  showCard({ step: '1 / 3', big: '예약 수 → AI 예측', small: '메뉴·요일·학사 일정까지 보고 예약 안 한 학생까지 예측', target: { el: 'over' }, side: 'left', dy: 40 });
-  await pause(500, id);
-  const rs = [...over.querySelectorAll('.r')];
-  for (const r of rs) {
-    r.classList.add('in'); r.querySelectorAll('[data-w]').forEach(x => x.style.width = x.dataset.w + '%');
-    await pause(330, id); r.classList.add('done');
+  // ---- PART 02 · 2 시간 변경
+  { sc: 2, hint: 't-12:10', cap: s => ['PART 02 · 07:12', '오늘은 프린터 때문에 12:05에 못 감', '평소보다 늦게 가야 함 · 12:00은 2학년 입장 전이라 고를 수 없음'], apply: s => s },
+  { sc: 2, hint: 'rec', cap: s => { const r = row(s.m, '12:10'); return ['PART 02 · 07:13', `12:10 → ${KW[r.kind]} · 대기 약 ${r.wait}분`, `1학년 급식 시작 · 앞 칸에서 넘어온 줄 <b>${r.carryIn}명</b> + 이 칸 도착 <b>${r.arr}명</b>`]; }, apply: s => set(s, { sel: '12:10' }) },
+  { sc: 2, hint: 'r-top', cap: s => { const r = top3(s.m, '12:10', '12:10')[0]; return ['PART 02 · 07:13', `추천 ${r.time} · 대기 약 ${r.wait}분`, '우리 팀 5명이 그 칸으로 옮겨 갔다고 놓고 다시 계산한 값']; }, apply: s => set(s, { sheet: true, want: '12:10', from: '12:10' }) },
+  { sc: 2, hint: null, cap: s => ['PART 02 · 07:14', `12:05 → ${us(s.m).slot} 확정`, `원래 칸에서 5명 빼고 새 칸에 5명 더함 · 오늘 전체 <b>${N.total(s.m)}명</b> 그대로`], apply: s => ({ m: N.move(s.m, US, top3(s.m, '12:10', '12:10')[0].time), ui: { ...s.ui, screen: 'confirm', sheet: false, sel: null } }) },
+
+  // ---- PART 02 · 3 추천 갱신
+  { sc: 3, hint: 'go3', cap: s => ['PART 02 · 07:20', '다른 팀들도 추천을 받으면?', '모두에게 같은 시간을 추천하면 그 칸이 다시 막힘'], apply: s => s },
+  { sc: 3, hint: null, cap: s => s3Cap(), apply: s => s3Run(s).at(-1)[1], frames: s => s3Run(s) },
+
+  // ---- PART 02 · 4 점심 예외 (다른 날)
+  { sc: 4, hint: null, cap: s => ['PART 02 · 다른 날 12:05', '12:05에 모이기로 했는데 오수아가 안 옴', '점심시간엔 휴대폰이 없음 · 교실엔 TV가 있음'], apply: s => s },
+  { sc: 4, hint: null, cap: s => { const b = tvBest(s.m, '12:10'), r = row(s.m, '12:10'); return ['PART 02 · 12:10', '찾느라 5분 → 1학년 급식 시작', `지금 가면 대기 약 <b>${r.wait}분</b> · 교실 TV: 덜 붐비는 시간 <b>${b.time}</b>`]; }, apply: s => s4Find(s).at(-1)[1], frames: s => s4Find(s) },
+  { sc: 4, hint: null, cap: s => { const b = tvBest(s.m, '12:10'); return [`PART 02 · ${b.time}`, `교실에서 기다렸다가 ${b.time}에 출발`, `대기 약 <b>${b.wait}분</b> · 예정 시간과 달라도 불이익 없음`]; }, apply: s => s4Go2(s).at(-1)[1], frames: s => s4Go2(s) },
+
+  // ---- PART 02 · 5 하교 후 기록
+  { sc: 5, hint: 'fbt-went', cap: s => ['PART 02 · 16:35', '실제로 몇 시에 갔지?', `예정 ${T.usual} · 오늘은 오수아를 찾느라 늦음`], apply: s => s },
+  { sc: 5, hint: 'fbw-0~3분', cap: s => ['PART 02 · 16:35', '얼마나 기다렸지?', '줄 선 시간을 4칸 중 하나로'], apply: s => set(s, { fb: { time: s.ui.went } }) },
+  { sc: 5, hint: 'send', cap: s => ['PART 02 · 16:36', '보내기', '이예니가 팀 대표로 한 번만'], apply: s => set(s, { fb: { time: s.ui.went, wait: '0~3분' } }) },
+  { sc: 5, hint: null, cap: s => ['PART 02 · 16:36', '예정과 실제의 차이가 데이터로 쌓임', '한 번의 기록으로 바로 바뀌지 않음 · 쌓이면 시간대별 예측을 보정'], apply: s => set(s, { fb: { ...s.ui.fb, sent: true }, screen: 'done5' }) },
+  { sc: 5, hint: null, cap: s => ['끝', '이 추천은 어떻게 계산될까?', '다음 슬라이드'], apply: s => set(s, { end: true }) },
+];
+function s3Run(s0) {     // 다른 팀 8팀이 12:10에서 차례로 추천받은 시간으로 이동
+  const fr = []; let s = clone(s0);
+  N.VIRTUAL.others.forEach((o, k) => {
+    const r = N.recommend(s.m, o.id, o.slot, o.slot)[0];
+    s = set(s, { k, mover: o.id, moverTo: o.slot, lastRec: r.time }); fr.push([k ? 900 : 250, s]);
+    s = { m: N.move(s.m, o.id, r.time), ui: { ...s.ui, moverTo: r.time } }; fr.push([80, s]);
+  });
+  s = set(s, { mover: null, k: N.VIRTUAL.others.length - 1, finished: true }); fr.push([1000, s]);
+  return fr;
+}
+function s3Cap() {
+  const st = START[3](), fr = s3Run(st), first = fr[0][1].ui.lastRec, end = fr.at(-1)[1];
+  const flip = N.VIRTUAL.others.findIndex((o, k) => fr[k * 2][1].ui.lastRec !== first);
+  const w0 = row(st.m, '12:10').wait, w1 = row(end.m, '12:10').wait;
+  return ['PART 02 · 07:21', flip > 0 ? `${flip}팀이 ${first}로 가자, 다음 팀부터 ${fr[flip * 2][1].ui.lastRec} 추천` : '팀마다 다시 계산', `12:10 대기 <b>${w0}분 → ${w1}분</b> · 오늘 전체 <b>${N.total(end.m)}명</b> 그대로`];
+}
+function s4Find(s0) {    // 12:05 → 12:10: 진성·유건이 오수아를 찾아 데려온다
+  const st = (c, walk, ph = 1) => set(s0, { clock: c, ph, walk });
+  return [[300, st('12:06', 'out')], [700, st('12:07', 'out')], [700, st('12:08', 'found')], [700, st('12:09', 'back')], [700, st('12:10', 'back', 2)]];
+}
+function s4Go2(s0) {     // 12:10 → TV 추천 시각까지 교실에서 기다렸다가 출발
+  const b = tvBest(s0.m, '12:10'), fr = []; let c = N.mins('12:10');
+  while (c < N.mins(b.time)) { c += 1; fr.push([260, set(s0, { clock: N.hm(c), ph: 2 })]); }
+  fr.push([300, set(s0, { clock: b.time, ph: 3 })]);
+  return fr;
+}
+const sceneFirst = sc => STEPS.findIndex(x => x.sc === sc);
+function stateAt(n) { const sc = STEPS[n].sc; let s = START[sc](); for (let j = sceneFirst(sc); j <= n; j++) s = STEPS[j].apply(s); return s; }
+
+// ------------------------------------------------------------------ 폰 화면 (앱과 같은 모양 · 시연 전용)
+function strip(m, mine, from) {
+  const q = Q(m).filter(r => N.mins(r.time) <= N.mins(N.SCHOOL.recommendUntil) && (!from || N.mins(r.time) >= N.mins(from)));
+  return `<div class="strip" style="grid-template-columns:repeat(${q.length},1fr)">${q.map(r => {
+    const off = N.mins(r.time) < N.mins(N.SCHOOL.grades[T.grade].start);
+    return off ? `<div class="k-x"><em>${r.time.slice(3)}</em>입장 전</div>` : `<div class="k-${r.kind}${r.time === mine ? ' mine' : ''}"><em>${r.time.slice(3)}</em>${r.wait}분</div>`; }).join('')}</div>`;
+}
+const top = (t, r) => `<div class="ph-top"><b>${t}</b><span>${r}</span></div>`;
+function phone(s) {
+  const u = s.ui, m = s.m, g = us(m), r = row(m, g.slot);
+  switch (u.screen) {
+    case 'home': return top('눈치밥', `12.17 수 · ${u.clock}`) + `<div class="ph-body"><div><div class="ph-s">오늘 점심 · 제육볶음</div><div class="ph-h">오늘 언제 먹으러 갈까?</div></div>
+      <div class="postit"><div class="k">${T.name} · ${g.size}명</div><div class="t">${g.slot}</div><div class="s">예상 대기 약 ${r.wait}분 · ${KW[r.kind]}</div></div>
+      <div class="ph-s">시간대별 예상 대기 (2학년)</div>${strip(m, g.slot)}
+      <div class="btns"><button class="btn" data-h="toTeam">팀</button><button class="btn pri" data-h="toTime">시간 바꾸기</button></div></div>`;
+    case 'team': {
+      const off = new Set(m.absent);
+      return top(T.name, `${T.grade}-${T.cls} · ${u.clock}`) + `<div class="ph-body"><div class="ph-h">오늘 같이 먹는 사람 <span class="mono">${g.size}</span>명</div><div>${MEM.map(x => `<div class="mem${off.has(x.id) ? ' off' : ''}"><span class="av${off.has(x.id) ? ' off' : ''}">${SH(x.name)[0]}</span><span class="nm">${x.name}${x.lead ? '<small>대표</small>' : ''}</span><button class="tg" data-h="tg-${x.id}">${off.has(x.id) ? '불참' : '참석'}</button></div>`).join('')}</div>
+      <div class="ph-s">방문 예정 <b class="mono">${g.slot}</b> · 불참하면 그 칸 예정 인원에서 빠짐</div>
+      ${u.part === 1 ? '<div class="btns" style="grid-template-columns:1fr"><button class="btn pri" data-h="toTime">방문 시간</button></div>' : ''}</div>`;
+    }
+    case 'time': {
+      const q = Q(m).slice(0, 6), sel = u.sel, sr = sel && row(m, sel);
+      let html = top('방문 시간', `${T.grade}학년 · ${u.clock}`) + `<div class="ph-body" style="gap:10px"><div class="tl">${q.map(x => {
+        const ok = N.allowed(T.grade, x.time);
+        return `<button data-h="t-${x.time}" ${ok ? '' : 'disabled'} class="${x.time === sel ? 'sel' : ''}"><span class="t">${x.time}${x.time === T.usual ? '<small>평소</small>' : ''}</span><span class="w">${ok ? `대기 약 ${x.wait}분` : '2학년 입장 전'}</span>${ok ? lv(x.kind) : '<span></span>'}</button>`; }).join('')}</div>`;
+      if (sel && sel !== g.slot && sr && sr.kind !== 'f' && !u.sheet) html += `<div class="warn"><b>${sel} · ${KW[sr.kind]}</b> 예상 대기 약 ${sr.wait}분${sel === N.SCHOOL.grades[1].start ? ' · 1학년 급식 시작' : ''}</div><button class="btn y" data-h="rec">덜 붐비는 시간 추천</button>`;
+      if (u.sheet) { const rs = top3(m, u.want, u.from), cur = row(m, u.want);
+        html += `<div class="sheet"><div class="ph-s"><b>${T.name} ${g.size}명</b>이 같이 갈 수 있는 시간 · ${u.from} 이후</div>${rs.map((x, k) => `<button class="rec${k ? '' : ' top'}" data-h="${k ? 'r-' + x.time : 'r-top'}"><span class="t">${x.time}</span><small>대기 약 ${x.wait}분 · ${KW[x.kind]}</small><b>${cur.wait - x.wait > 0 ? (cur.wait - x.wait) + '분 덜' : ''}</b></button>`).join('')}</div>`; }
+      return html + '</div>';
+    }
+    case 'confirm': return top('방문 시간', u.clock) + `<div class="ph-body"><div class="stamp"><span class="t">${g.slot}</span><span>${T.name} ${g.size}명</span></div><div class="ph-s" style="text-align:center">예상 대기 약 ${r.wait}분 · 교실 TV에도 같은 예측</div>
+      ${u.part === 1 ? '<div class="btns" style="grid-template-columns:1fr"><button class="btn" data-h="toFb">하교 후 기록 ▸</button></div>' : ''}</div>`;
+    case 'feedback': case 'done5': {
+      const f = u.fb || {}, times = ['12:05', '12:10', '12:15', '12:20', '12:25'], waits = ['0~3분', '3~5분', '5~10분', '10분 이상'];
+      const plan = u.part === 1 ? g.slot : T.usual;
+      if (u.screen === 'done5') return top('오늘의 급식 기록', u.clock) + `<div class="ph-body"><div class="done"><div class="stamp" style="width:170px;height:170px;margin:0"><span class="t" style="font-size:40px">완료</span><span>기록 1건</span></div><div class="ph-h">고마워요</div><div class="ph-s">예정 ${plan} · 실제 ${f.time} · ${f.wait}</div></div></div>`;
+      return top('오늘의 급식 기록', u.clock) + `<div class="ph-body" style="gap:12px"><div class="row2"><span>방문 예정</span><b>${plan}</b></div>
+        <div class="fq"><span>실제로 간 시간</span><div class="chips">${times.map(t => `<button class="mono${f.time === t ? ' sel' : ''}" data-h="${t === u.went ? 'fbt-went' : 'fbt-' + t}">${t}</button>`).join('')}</div></div>
+        <div class="fq"><span>줄 선 시간</span><div class="chips">${waits.map(w => `<button class="${f.wait === w ? 'sel' : ''}" data-h="fbw-${w}">${w}</button>`).join('')}</div></div>
+        <div class="btns" style="grid-template-columns:1fr"><button class="btn pri" data-h="send">보내기</button></div></div>`;
+    }
+    case 'done': return top('눈치밥', u.clock) + `<div class="ph-body"><div class="done"><div class="ph-h">기록 완료</div><div class="ph-s">아침에 한 번 · 하교 후에 한 번</div><button class="btn pri" style="width:240px;margin-top:14px" data-h="toP2">시스템 안쪽 보기 ▸</button></div></div>`;
+    case 'next': {   // 장면 3: '다음 팀'의 앱 화면
+      const O = N.VIRTUAL.others, k = Math.max(0, u.k), o = O[k];
+      let label, shown;
+      if (u.k < 0) { label = '지금 추천'; shown = N.recommend(m, o.id, o.slot, o.slot)[0]; }
+      else if (u.mover === o.id && u.moverTo === o.slot) { label = '추천'; shown = N.recommend(m, o.id, o.slot, o.slot)[0]; }
+      else { const og = N.group(m, o.id); label = u.finished ? '마지막 팀 · 이동 완료' : '추천 받아 이동'; shown = { time: og.slot, wait: row(m, og.slot).wait }; }
+      return top('다음 팀의 앱', u.clock) + `<div class="ph-body"><div><div class="ph-s">12:10을 고른 팀 · ${k + 1} / ${O.length}</div><div class="ph-h">${o.name} · ${o.size}명</div></div>
+        <div class="postit"><div class="k">${label}</div><div class="t">${shown.time}</div><div class="s">예상 대기 약 ${shown.wait}분</div></div>
+        <div class="ph-s">12:10 이후 예상 대기 (지금 예정 인원 기준)</div>${strip(m, null, '12:10')}
+        ${u.k < 0 ? '<div class="btns" style="grid-template-columns:1fr"><button class="btn y" data-h="go3">다른 팀들도 추천 받기 ▸</button></div>' : '<div class="ph-s" style="margin-top:auto">앞 팀이 옮기면 다음 팀은 바뀐 인원으로 다시 계산</div>'}</div>`;
+    }
+    case 'tv': {
+      const now = slotOf(u.clock), q = Q(m).filter(x => N.mins(x.time) >= N.mins(now) && N.mins(x.time) <= N.mins(N.SCHOOL.recommendUntil)), b = tvBest(m, now) || row(m, now), cur = row(m, now);
+      return `<div class="tv"><div class="tv-top"><b>눈치밥 · 2학년 3반 TV</b><span class="mono">${u.clock}</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:15px"><span>지금 가면 대기 약 <b class="mono" style="font-size:20px">${cur.wait}분</b></span>${lv(cur.kind)}</div>
+        ${q.length ? `<div class="strip" style="grid-template-columns:repeat(${q.length},1fr)">${q.map(x => `<div class="k-${x.kind}"><em>${x.time}</em>${x.wait}분</div>`).join('')}</div>` : ''}
+        <div class="rec2"><span>덜 붐비는 시간</span><b>${b.time}</b><span>약 ${b.wait}분</span></div><small>아침 예정 인원 기준 예상 · 현장 측정 아님 · TV에서 예약 변경 없음</small></div>`;
+    }
   }
-  await pause(800, id);
-  over.querySelector('#w1').classList.add('in');
-  const hr = rs[rows.indexOf(hot)]; hr && hr.classList.add('hot');
-  showCard({ step: '2 / 3', big: `<span class="mono">${hot.time}</span> · 예측 ${hot.pred}명 ${lv(hot.kind)}`, small: `정원 ${cap}명 초과 → 대기 <b>${hot.wait}분</b> · 남은 줄 <b>${Math.round(hot.carry)}명</b>은 다음 칸으로`, target: { el: 'over' }, side: 'left', dy: 40 });
-  await pause(3400, id);
-  if (m) {
-    over.querySelector('#w2').classList.add('in'); over.querySelectorAll('.imp [data-w]').forEach(x => x.style.width = x.dataset.w + '%');
-    await pause(900, id); over.querySelector('#w3').classList.add('in');
-    showCard({ step: '3 / 3', big: `AI가 보는 것 1위 · ${esc(imp[0][0])}`, small: `칸별 인원 오차 <b>${m.mae_base.toFixed(1)} → ${m.mae_ai.toFixed(1)}명</b> (시뮬레이션 기준)`, target: { el: 'over' }, side: 'left', dy: 40 });
-    await pause(3000, id);
+  return '';
+}
+
+// ------------------------------------------------------------------ 왼쪽 시각화
+let vizKind = null, prevQ = null;
+const CH = { w: 772, h: 380, px: 1.9 }, X = k => CH.w * (k + .5) / N.SLOTS.length;
+function viz(s, sc, fresh) {
+  const kind = sc === 1 ? 'crew' : sc === 2 || sc === 3 ? 'chart' : sc === 4 ? 'map' : sc === 5 ? 'rec' : null, V = $('viz');
+  if (kind !== vizKind || fresh) { V.innerHTML = kind ? `<div class="vbox">${build(kind)}</div>` : ''; vizKind = kind; prevQ = null; }
+  if (kind === 'crew') drawCrew(s); if (kind === 'chart') drawChart(s, sc); if (kind === 'map') drawMap(s); if (kind === 'rec') drawRec(s);
+}
+function build(kind) {
+  if (kind === 'crew') return `<div class="crew"><div class="ring"><b>${T.name} · 평소 ${T.usual}</b></div>${MEM.map(x => `<div class="pp" id="pp-${x.id}"><span class="av">${SH(x.name)}</span><span>${x.name}</span></div>`).join('')}</div>
+    <div class="bigs"><div class="big"><span>오늘 팀 인원</span><b id="b1"></b><small>이예니가 앱에서 바꿈</small></div><div class="big"><span>12:05 예정 인원 (학교 전체)</span><b id="b2"></b><small>그 칸에 올 2·3학년 합</small></div><div class="big"><span>오늘 급식 예정 (학교 전체)</span><b id="b3"></b><small>재학생 ${Object.values(N.SCHOOL.grades).reduce((a, g) => a + g.students, 0)}명 중</small></div></div>`;
+  if (kind === 'chart') return `<div class="legend"><span><i style="background:#111"></i>3학년</span><span><i style="background:var(--stripe)"></i>2학년</span><span><i style="background:#fff"></i>1학년</span><span><i style="border-color:#B42318;background:repeating-linear-gradient(0deg,#fff 0,#fff 3px,rgba(180,35,24,.5) 3px,rgba(180,35,24,.5) 5px)"></i>앞 칸에서 넘어온 줄</span><span class="tot">오늘 급식 예정 <b id="tot"></b>명</span></div>
+    <div class="chart" id="chart"><div class="capl" style="bottom:${N.capacity() * CH.px}px"><span>5분 배식 능력 ${N.capacity()}명 (2줄)</span></div><div class="ax"></div>
+    ${N.SLOTS.map((t, k) => `<div class="col" id="col-${k}" style="left:${X(k)}px"><div class="seg g3"></div><div class="seg g2"></div><div class="seg g1"></div><div class="seg carry"></div></div><div class="wlab" id="wl-${k}" style="left:${X(k)}px"></div><div class="xlab" style="left:${X(k)}px">${t}</div>`).join('')}
+    ${[3, 2, 1].map(g => `<div class="gate g${g}" style="left:${X(N.SLOTS.indexOf(N.SCHOOL.grades[g].start))}px">${g}학년 입장</div>`).join('')}
+    <div class="gate" style="left:${X(N.SLOTS.indexOf(N.SCHOOL.recommendUntil))}px">추천 마감</div></div>`;
+  if (kind === 'map') return `<div class="room" style="left:24px;top:40px;width:260px;height:300px"><b>2학년 3반 교실</b></div>
+    <div class="hall" style="left:284px;top:150px;width:236px;height:90px"><b>복도</b></div>
+    <div class="room" style="left:520px;top:20px;width:312px;height:500px"><b>급식실 · 배식대 2줄</b><div class="lineq" id="lq" style="left:18px;top:44px"></div></div>
+    <div id="walk"></div><div id="bub"></div>`;
+  if (kind === 'rec') return `<div class="flow5"><div class="card5" id="c1"><b>① 학생 기록</b><p>예정 시간 · 실제로 간 시간 · 줄 선 시간</p><div id="c1v"></div></div><div class="arr5">→</div>
+    <div class="card5 wait" id="c2"><b>② 방문 기록에 저장</b><p>예정과 실제의 차이를 날마다 쌓음</p></div><div class="arr5">→</div>
+    <div class="card5 wait" id="c3"><b>③ 다음 예측에 사용</b><p>쌓이면 학년·메뉴·요일별 도착 분포와 배식 속도를 다시 맞춤 · 한 건으로 바로 바뀌지 않음</p></div></div>
+    <div class="tbl5" id="tbl"></div><div class="note5">지금 시연의 예측값은 실측 전 가상 값 · 실제 도입 땐 첫 기록들로 교체</div>`;
+  return '';
+}
+function drawCrew(s) {
+  const off = new Set(s.m.absent), g = us(s.m);
+  MEM.forEach((x, k) => { const el = $('pp-' + x.id); if (!el) return; const out = off.has(x.id);
+    el.style.left = (out ? 690 : 170 + k * 84) + 'px'; el.style.top = (out ? 110 : 70) + 'px'; el.classList.toggle('off', out); });
+  setBig('b1', g.size); setBig('b2', row(s.m, T.usual).arr); setBig('b3', N.total(s.m));
+}
+function setBig(id, v) { const el = $(id); if (!el) return; if (el.textContent !== String(v)) { const had = el.textContent !== ''; el.textContent = v; if (had) { el.classList.remove('chg'); void el.offsetWidth; el.classList.add('chg'); } } }
+function drawChart(s, sc) {
+  const q = Q(s.m), chart = $('chart'); if (!chart) return;
+  $('tot').textContent = N.total(s.m);
+  q.forEach((r, k) => {
+    const col = $('col-' + k), [s3, s2, s1, sc_] = col.children;
+    s3.style.height = r.byGrade[3] * CH.px + 'px'; s2.style.height = r.byGrade[2] * CH.px + 'px'; s1.style.height = r.byGrade[1] * CH.px + 'px'; sc_.style.height = r.carryIn * CH.px + 'px';
+    const wl = $('wl-' + k); wl.style.bottom = (r.line * CH.px + 6) + 'px'; wl.innerHTML = `${r.wait}분${lv(r.kind)}`;
+    if (prevQ && prevQ[k].arr !== r.arr) { const d = r.arr - prevQ[k].arr, el = document.createElement('div'); el.className = 'delta'; el.textContent = (d > 0 ? '+' : '') + d + '명'; el.style.left = X(k) + 'px'; el.style.top = (CH.h - r.line * CH.px - 128) + 'px'; chart.appendChild(el); setTimeout(() => el.remove(), 1900); }
+  });
+  prevQ = q;
+  const toks = [], g = us(s.m);
+  toks.push({ id: 'tok-us', cls: 'us', slot: g.slot, html: `${T.name} ${g.size}` });
+  if (s.ui.sel && s.ui.sel !== g.slot && sc === 2) toks.push({ id: 'tok-ghost', cls: 'us ghost', slot: s.ui.sel, html: `${g.size}명 옮기면?` });
+  if (s.ui.mover) { const o = N.VIRTUAL.others.find(x => x.id === s.ui.mover); toks.push({ id: 'tok-mv', cls: 'other', slot: s.ui.moverTo, html: `${o.name} ${o.size}` }); }
+  const keep = new Set(toks.map(t => t.id));
+  chart.querySelectorAll('.tok').forEach(el => { if (!keep.has(el.id)) el.remove(); });
+  toks.forEach(t => {
+    let el = $(t.id); const k = N.SLOTS.indexOf(t.slot), r = q[k], fresh = !el;
+    if (fresh) { el = document.createElement('div'); el.id = t.id; el.style.transition = 'none'; chart.appendChild(el); }
+    el.className = 'tok ' + t.cls; el.innerHTML = t.html;
+    el.style.left = X(k) + 'px'; el.style.top = (CH.h - r.line * CH.px - 92) + 'px';
+    if (fresh) { void el.offsetWidth; el.style.transition = ''; }
+  });
+}
+function drawMap(s) {
+  const u = s.ui, now = slotOf(u.clock), r = row(s.m, now), lq = $('lq'); if (!lq) return;
+  const line = r.line, by = r.byGrade, dots = [], share = g => Math.round(line * by[g] / Math.max(1, r.arr));
+  [[3, share(3)], [2, share(2)], [1, Math.max(0, line - share(3) - share(2))]].forEach(([g, n]) => { for (let k = 0; k < n; k++) dots.push(g); });
+  const half = Math.ceil(dots.length / 2);
+  lq.innerHTML = `<div class="qn">${now} 줄 약 ${line}명 · 대기 약 ${r.wait}분</div><div style="display:flex;gap:18px;margin-top:8px">${[dots.slice(0, half), dots.slice(half)].map(d => `<div class="q" style="width:126px">${d.map(g => `<i class="dot g${g}"></i>`).join('')}</div>`).join('')}</div>`;
+  const W = $('walk'), room = k => [74 + (k % 3) * 64, 140 + Math.floor(k / 3) * 74], ph = u.ph ?? 0, walk = u.walk, pos = {};
+  MEM.forEach((x, k) => {
+    let p = room(k), gone = false;
+    if (x.id === 'sa') { p = [470, 196]; gone = ph === 0 || (ph === 1 && walk === 'out'); }
+    if (ph === 1 && walk === 'out' && (x.id === 'jj' || x.id === 'yg')) p = [350 + (x.id === 'yg' ? 56 : 0), 196];
+    if (ph === 1 && walk === 'found' && ['jj', 'yg', 'sa'].includes(x.id)) p = [{ jj: 400, yg: 456, sa: 470 }[x.id] - (x.id === 'sa' ? 0 : 60), 196];
+    if (ph >= 2 && x.id === 'sa') p = room(k);
+    if (ph === 3) p = [640 + (k % 3) * 58, 360 + Math.floor(k / 3) * 64];
+    pos[x.id] = { p, gone };
+  });
+  MEM.forEach(x => { let el = $('w-' + x.id); if (!el) { el = document.createElement('div'); el.id = 'w-' + x.id; el.className = 'walker'; el.innerHTML = `<span class="av">${SH(x.name)[0]}</span>${x.name.slice(1)}`; W.appendChild(el); }
+    el.style.left = pos[x.id].p[0] + 'px'; el.style.top = pos[x.id].p[1] + 'px'; el.classList.toggle('gone', pos[x.id].gone); });
+  const msg = ph === 0 ? ['오수아 어디 갔지?', 60, 270] : ph === 1 && walk === 'found' ? ['찾았다!', 380, 130] : ph === 2 ? ['TV 보니까 조금 있다 가자', 40, 270] : ph === 3 ? ['줄 짧다', 690, 240] : null;
+  $('bub').innerHTML = msg ? `<div class="bubble" style="left:${msg[1]}px;top:${msg[2]}px">${msg[0]}</div>` : '';
+}
+function drawRec(s) {
+  const f = s.ui.fb || {}, sent = !!f.sent, c1 = $('c1'); if (!c1) return;
+  $('c1v').innerHTML = `<div class="kv"><span>예정</span><em>${T.usual}</em></div><div class="kv"><span>실제</span><em>${f.time || '—'}</em></div><div class="kv"><span>줄 선 시간</span><em>${f.wait || '—'}</em></div>`;
+  c1.classList.toggle('on', !!f.time && !sent); $('c2').classList.toggle('wait', !sent); $('c2').classList.toggle('on', sent); $('c3').classList.toggle('wait', !sent);
+  const diff = f.time ? N.mins(f.time) - N.mins(T.usual) : 0;
+  $('tbl').innerHTML = `<div class="r h"><span>날짜</span><span>팀</span><span>예정</span><span>실제</span><span>줄 선 시간</span></div>` +
+    (sent ? `<div class="r new"><span>오늘</span><span>${T.name} ${us(s.m).size}명</span><em>${T.usual}</em><em>${f.time} (+${diff}분)</em><em>${f.wait}</em></div>` : '') +
+    `<div class="r empty"><span>내일부터</span><span style="grid-column:span 4">매일 하교 후 기록이 한 줄씩 쌓임</span></div>`;
+}
+
+// ------------------------------------------------------------------ 진행
+let i = 0, cur = null, playing = null, lastSc = -1;
+function render(s, n, opts = {}) {
+  const st = STEPS[n], sc = st.sc;
+  $('app').classList.toggle('p2', s.ui.part === 2);
+  $('part').textContent = s.ui.part === 2 ? 'PART 02 · 시스템 안쪽' : 'PART 01 · 사용 흐름'; $('part').className = s.ui.part === 2 ? 'p2' : '';
+  $('scene').textContent = SCENES[sc];
+  const ck = $('clock'); if (ck.textContent !== s.ui.clock) { const had = ck.textContent !== ''; ck.textContent = s.ui.clock; if (had) { ck.classList.remove('tick'); void ck.offsetWidth; ck.classList.add('tick'); } }
+  $('device').classList.toggle('tv', s.ui.screen === 'tv');
+  const html = phone(s), scr = $('screen'), changed = scr.dataset.key !== s.ui.screen;
+  scr.dataset.key = s.ui.screen;
+  if (changed && !opts.noFade) { scr.classList.add('fade'); setTimeout(() => { if (cur !== s) return; scr.innerHTML = html; mark(n); scr.classList.remove('fade'); }, 160); }
+  else { scr.classList.remove('fade'); scr.innerHTML = html; mark(n); }
+  if (!opts.keepCap) { const [k, h, p] = st.cap(s), cap = $('cap'); $('cap-k').textContent = k; $('cap-h').textContent = h; $('cap-p').innerHTML = p; cap.classList.remove('swap'); void cap.offsetWidth; cap.classList.add('swap'); }
+  viz(s, sc, sc !== lastSc || opts.fresh); lastSc = sc;
+  document.querySelectorAll('#dots button').forEach((b, k) => { b.className = k === sc ? 'on' : k < sc ? 'done' : ''; });
+  $('stepno').textContent = `${n + 1} / ${STEPS.length}`;
+  const end = document.querySelector('.endc');
+  if (s.ui.end && !end) $('app').insertAdjacentHTML('beforeend', `<div class="endc"><img src="qr.svg" alt="nunchibap.streamlit.app QR"><p>이 추천은<br>어떻게 계산될까?<small>눈치밥 · 마송고등학교 · 다음 슬라이드에서</small><b>nunchibap.streamlit.app</b></p></div>`);
+  else if (!s.ui.end && end) end.remove();
+  cur = s;
+}
+function mark(n) { const h = STEPS[n].hint; if (!h || playing) return; const el = $('screen').querySelector(`[data-h="${h}"]`); if (el) el.classList.add('hint'); }
+function stop() { if (playing) { playing.cancel = true; playing = null; } }
+function go(n, forward) {
+  n = Math.max(0, Math.min(STEPS.length - 1, n)); stop();
+  const st = STEPS[n], fresh = !forward;
+  if (forward && n === i + 1 && st.frames) {
+    const prev = stateAt(i), fr = st.frames(prev), run = { cancel: false }; i = n;
+    render(prev, n, { fresh, noFade: true }); playing = run;
+    (async () => { for (const [ms, s] of fr) { await new Promise(r => setTimeout(r, ms)); if (run.cancel) return; render(s, n, { keepCap: true, noFade: true }); }
+      if (!run.cancel) { playing = null; render(stateAt(n), n, { noFade: true }); } })();
+    return;
   }
-  await new Promise(res => showCard({ step: '3 / 3', big: '같은 예측이 관리자 화면으로', small: '07:30 예약 마감 · 08:00 예측 확정', act: { button: '관리자 화면', onClick: res }, target: { el: 'over' }, side: 'left', dy: 40 }));
-  alive(id); stopOver(); hideCard(); push();
-  const peak = rows.reduce((a, r) => (r.arrivals > a.arrivals ? r : a), rows[0]);
-  const chartSel = '.dashgrid > .card', postSel = '.dashside .postit';
-  await appEl('admin', chartSel, id); await pause(500, id);
-  mark('admin', chartSel);
-  showCard({ big: '영양교사 대시보드', small: '검정 = 예약 · 빗금 = AI 예측 · 빨간 점선 = 정원', target: { f: 'admin', app: chartSel }, side: 'below' });
-  await pause(3200, id);
-  mark('admin', postSel);
-  const pi = rows.indexOf(peak), pe = rows[Math.min(rows.length - 1, pi + 1)];
-  showCard({ big: `피크 예고 <span class="mono">${peak.time}~${pe.time}</span>`, small: `라인 ${S.settings.lines}개 모두 배식 준비`, act: { button: '점심시간', onClick: next }, target: { f: 'admin', app: postSel }, side: 'below' });
+  i = n; render(stateAt(n), n, { fresh });
 }
+function next() { if (playing) { stop(); render(stateAt(i), i, { noFade: true }); return; } if (i < STEPS.length - 1) go(i + 1, true); }
+function prev() { stop(); go(Math.max(0, i - 1), false); }
+const jump = sc => go(sceneFirst(sc), false);
+function reset() { stop(); $('setup').hidden = true; go(0, false); }
 
-// 장면 4 · 12:00 → 12:10 — 휴대폰을 낸 뒤에는 교실 전자칠판이 '지금 갈 팀'을 알려 준다
-async function sceneBoard(id) {
-  show('admin'); await setTime('12:00', id); adminTab('board');
-  await appEl('admin', '[data-act="kiosk"]', id); clickApp('admin', '[data-act="kiosk"]');
-  const row = await appEl('admin', ourRow, id); await pause(600, id);
-  const mine = calc(clone(S), D.ai).currentBooking(DAY), at = mine ? mine.slot : '12:10';
-  mark('admin', ourRow);
-  await new Promise(res => showCard({ big: '2학년 3반 전자칠판', small: '휴대폰 수거 학교 · 점심 전 교실 화면으로 안내', act: { button: `${at}으로`, onClick: res }, target: { f: 'admin', find: ourRow }, side: 'below' }));
-  alive(id); hideCard(); mark(null);
-  showBig(true);
-  try { await tween(T(at), 3200, id); } finally { showBig(false); }
-  alive(id); await pause(500, id);
-  mark('admin', ourRow);
-  const NQ = calc(clone(S), D.ai), rr = NQ.slotRow(NQ.queue(DAY), at);
-  showCard({ big: `<span class="mono">${at}</span> · 우리 팀 차례`, small: `‘지금 가세요’ · 예상 대기 <b>${rr ? rr.wait : 0}분</b>`, act: { button: '하교 후 기록', onClick: next }, target: { f: 'admin', find: ourRow }, side: 'below' });
-}
-
-// 장면 5 · 16:35 — 하교 후 피드백 (30초 · 3번만 눌러도 됨)
-async function sceneFeedback(id) {
-  show('student'); await setTime('16:35', id); studentHome();
-  const fbSel = '[data-act="go"][data-arg="feedback"]';
-  await appEl('student', fbSel, id);
-  showCard({ step: '1 / 3', big: '하교 후 기록', small: '휴대폰 돌려받은 뒤 · 30초', act: { text: '클릭' }, target: { f: 'student', app: fbSel }, side: 'right' });
-  await pause(300, id); await tapApp('student', fbSel, id);
-  const bSel = '[data-act="fb"][data-arg="0~3분"]';
-  await appEl('student', bSel, id); await pause(400, id);
-  const before = calc(clone(S), D.ai), rows = before.queue(DAY), b = before.currentBooking(DAY), exp = b ? before.slotRow(rows, b.slot).wait : 0;
-  showCard({ step: '2 / 3', big: '줄 선 시간 ‘0~3분’', small: `예측은 <b>${exp}분</b> · 실제와 비교해 배식 속도 보정`, act: { text: '클릭' }, target: { f: 'student', app: bSel }, side: 'right' });
-  await tapApp('student', bSel, id);
-  await appEl('student', '[data-act="sendfb"]', id);
-  const mu0 = S.settings.mu;
-  const sent = new Promise(res => { onPatch = () => { if (fbDone(S)) { onPatch = null; res(); } }; });
-  showCard({ step: '3 / 3', big: '‘보내기’', small: '팀 대표가 팀 대신 응답 · 안 온 팀원은 빼기', act: { text: '클릭' }, target: { f: 'student', app: '[data-act="sendfb"]' }, side: 'right' });
-  await tapApp('student', '[data-act="sendfb"]', id);
-  await sent; alive(id); await pause(900, id);
-  showCard({ big: '응답 완료 · +5P', small: `배식 속도 <b>${mu0} → ${S.settings.mu}명/분</b>`, act: { button: '다시 보정', onClick: next } });
-}
-
-// 장면 6 · 22:00 — 피드백 → 배식 속도 보정 → 내일 예측 다시 계산 (+ AI ① 다시 학습) → 마무리
-async function sceneLoop(id) {
-  show('student'); $('phone').hidden = true; await setTime('22:00', id);
-  const f = S.feedback.find(x => x.date === D.day) || {}, h = (S.settings.muHistory || []).find(x => x.date === D.day);
-  const mu0 = h ? h.from : S.settings.mu, mu1 = S.settings.mu;
-  const st0 = clone(S); st0.settings.mu = mu0;
-  const N0 = calc(clone(st0), D.ai_next), cap0 = N0.capacity(), r0 = N0.queue(NEXT, { booking: null });
-  const N1 = calc(clone(S), D.ai_next), cap1 = N1.capacity(), r1 = N1.queue(NEXT, { booking: null });
-  const est = h ? Math.max(3, Math.min(12, mu0 * (f.expected / f.wait))) : mu1;
-  const cells = (rows, other) => rows.map((r, k) => `<span class="c ${r.kind}${other && other[k].kind !== r.kind ? ' chg' : ''}"><em>${r.time.slice(3)}</em>${r.wait}분</span>`).join('');
-  const step = dur(800);
-  showOver(`<div class="label">오늘 피드백 → 내일 예측 · 매일 밤 자동</div><h1>쓸수록 우리 학교에 맞춰진다</h1><div class="rule"></div>
-    <ol class="loop" style="--step:${step}ms">
-     <li style="animation-delay:${step * 0}ms"><i class="n">01</i><b>피드백</b><span class="v">${esc(f.bucket || '—')}</span><span>예측 ${f.expected ?? '—'}분 · ${esc(f.slot || '')} 예약 팀 응답</span></li>
-     <li style="animation-delay:${step * 1}ms"><i class="n">02</i><b>배식 속도</b><span class="v"><s>${mu0}</s> → ${mu1}</span><span>명/분/라인 · 0.8 × 어제 + 0.2 × 오늘 추정 ${est.toFixed(2)}</span></li>
-     <li style="animation-delay:${step * 2}ms"><i class="n">03</i><b>칸 정원</b><span class="v"><s>${cap0}</s> → ${cap1}명</span><span>5분 칸 하나에 받을 수 있는 인원</span></li>
-    </ol>
-    <div class="tmr" id="tmr" style="animation-delay:${step * 3.2}ms"><h2>내일 ${NM}.${ND} ${WD[NEXT.getDay()]} 예상 대기 · AI ① 예측 위에 다시 계산</h2>
-     <div class="row"><span>보정 전</span>${cells(r0)}</div><div class="row"><span>보정 후</span>${cells(r1, r0)}</div></div>
-    <div class="foot" id="ofoot" style="opacity:0;transition:opacity .4s ease">피드백이 쌓이면 AI ①도 다시 학습 · 기본 통계보다 나을 때만 교체${D.model ? ` (지금: ${D.model.days}일 · 오차 ${D.model.mae_base.toFixed(1)} → ${D.model.mae_ai.toFixed(1)}명, 시뮬레이션)` : ''}</div>`);
-  learnFlow();
-  showCard({ step: '1 / 2', big: '피드백 → 배식 속도 보정', small: `<b>${mu0} → ${mu1}명/분</b> · 정원 <b>${cap0} → ${cap1}명</b>`, target: { el: 'over' }, side: 'left', dy: 40 });
-  await pause(800 * 3.2 + 1600, id);
-  $('ofoot').style.opacity = 1;
-  const changed = r1.filter((r, k) => r.wait !== r0[k].wait || r.kind !== r0[k].kind).length;
-  await new Promise(res => showCard({ step: '2 / 2', big: `내일 예측 다시 계산`, small: changed ? `${changed}개 칸의 대기·혼잡이 바뀜` : '바뀐 칸 없음', act: { button: '마무리', onClick: res }, target: { el: 'over' }, side: 'left', dy: 40 }));
-  alive(id); hideCard();
-  const o = $('over');
-  o.querySelector('#ofoot')?.remove();
-  o.classList.add('wide');
-  o.insertAdjacentHTML('beforeend', `<div class="closing"><img src="qr.svg" alt="https://nunchibap.streamlit.app QR"><p>줄 서는 시간을 친구와 보내는 시간으로<small>눈치밥 · 마송고등학교 2조</small><b>nunchibap.streamlit.app</b></p>
-    <svg class="bowl" width="120" height="90" viewBox="0 0 128 96" aria-hidden="true"><path d="M14 30 H114 L102 78 H26 Z" fill="#FFF" stroke="#111" stroke-width="4"/><path d="M22 30 C30 10, 98 10, 106 30" fill="#FFF" stroke="#111" stroke-width="4"/><rect x="38" y="80" width="52" height="12" fill="#111"/><path d="M40 54 L50 42 L60 54" fill="none" stroke="#111" stroke-width="6"/><path d="M70 54 L80 42 L90 54" fill="none" stroke="#111" stroke-width="6"/><rect x="44" y="62" width="40" height="8" fill="#FFE14D"/><rect x="22" y="56" width="10" height="5" fill="#FFB8A8"/><rect x="96" y="56" width="10" height="5" fill="#FFB8A8"/></svg></div>`);
-}
-
-// ------------------------------------------------------------------ 키보드 (발표 리모컨: → ← PageDown PageUp)
+$('screen').addEventListener('click', e => { const b = e.target.closest('[data-h]'); if (!b || playing) return; if (b.dataset.h === STEPS[i].hint) next(); });
+$('next').onclick = next; $('prev').onclick = prev;
 function key(e) {
   if (e.altKey || e.ctrlKey || e.metaKey) return false;
   const k = e.key;
-  if (k === 'ArrowRight' || k === 'PageDown' || k === ' ') { if (cardFn) { const f = cardFn; cardFn = null; f(); } else if (hintSel) { const f = hintF, sel = hintSel, cb = hintCb; hint(null); clickApp(f, sel); cb && setTimeout(cb, 0); } return true; }
-  if (k === 'ArrowLeft' || k === 'PageUp') { go(i - 1); return true; }
-  if (/^[1-6]$/.test(k)) { go(+k - 1); return true; }
+  if (k === 'ArrowRight' || k === 'PageDown' || k === ' ') { next(); return true; }
+  if (k === 'ArrowLeft' || k === 'PageUp') { prev(); return true; }
+  if (/^[1-6]$/.test(k)) { jump(+k - 1); return true; }
+  if (k === 'r' || k === 'R') { reset(); return true; }
   if (k === 's' || k === 'S') { $('setup').hidden = !$('setup').hidden; return true; }
   if (k === 'Escape') { $('setup').hidden = true; return true; }
   return false;
 }
-window.addEventListener('keydown', e => { if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return; if (key(e)) e.preventDefault(); });
-// 배포본: 발표 리모컨 키가 바깥 Streamlit 화면으로 가도 시연이 받는다(같은 주소라 바깥 창에 귀를 달 수 있다)
-if (EMBED && FRAMED) try { window.parent.addEventListener('keydown', e => { if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return; if (key(e)) e.preventDefault(); }); } catch (e) { /* 다른 주소면 무시 */ }
-
-$('setup').addEventListener('click', e => {
-  const a = e.target.closest('[data-act]')?.dataset.act;
-  if (a === 'restart') { $('setup').hidden = true; i = 0; go(0); }
-  if (a === 'popout') window.open(location.href, '_blank');
-  const sp = e.target.dataset?.speed; if (sp && SPEEDS[sp]) { speedKey = sp; try { localStorage.setItem('nunchibap.demo.speed', sp); } catch (err) { /* 무시 */ } markSpeed(); }
-});
-function markSpeed() { document.querySelectorAll('#setup [data-speed]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.speed === speedKey))); }
-markSpeed();
-
-// ------------------------------------------------------------------ 실제 앱 화면 불러오기 (앱 코드는 그대로, 앞에 shim.js 만 끼운다)
-function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
-(async () => {
-  await loadScript(APP_BASE('student') + 'nb-core.js');   // 바깥 계산도 앱과 같은 파일로
-  for (const n of ['student', 'admin']) {
-    const base = APP_BASE(n);
-    const html = await (await fetch(base + 'index.html', { cache: 'no-store' })).text();
-    frames[n].srcdoc = html.replace('<head>', `<head><base href="${base}"><script src="${new URL('shim.js?v=1', location.href).href}"><\/script>`);
-  }
-})();
-$('brand-day').textContent = `${Y}.${M}.${DD} ${WD[DAY.getDay()]} · 마송고`;
-setClock(); $('count').textContent = `1 / ${SCENES.length}`; $('scene-name').textContent = SCENES[0].name;
-if (document.fonts?.ready) document.fonts.ready.then(drawBack); drawBack();
-window.__demo = { get scene() { return i; }, get cardAction() { return card?.act?.button || null; }, get hint() { return hintSel; }, get state() { return S; } };   // 확인용(읽기만)
+window.addEventListener('keydown', e => { if (key(e)) e.preventDefault(); });
+if (EMBED && FRAMED) try { window.parent.addEventListener('keydown', e => { if (key(e)) e.preventDefault(); }); } catch (e) { /* 무시 */ }
+$('setup').addEventListener('click', e => { const a = e.target.closest('[data-act]')?.dataset.act, j = e.target.closest('[data-j]')?.dataset.j; if (a === 'reset') reset(); if (j != null) { $('setup').hidden = true; jump(+j); } });
+$('dots').innerHTML = SCENES.map((n, k) => `<li><button data-j="${k}" title="${n}">${k + 1}. ${n}</button></li>`).join('');
+$('dots').addEventListener('click', e => { const j = e.target.closest('[data-j]')?.dataset.j; if (j != null) jump(+j); });
+document.querySelector('#setup .jump').innerHTML = SCENES.map((n, k) => `<button data-j="${k}">${k + 1}. ${n}</button>`).join('');
+function fit() { const s = Math.min(innerWidth / 1366, innerHeight / 768); $('app').style.transform = `scale(${s})`; }
+addEventListener('resize', fit); fit();
+go(0, false);
+window.__demo = { get step() { return i; }, get scene() { return STEPS[i].sc; }, get hint() { return STEPS[i].hint; }, get playing() { return !!playing; }, get state() { return cur; }, steps: STEPS.length, stateAt, total: s => N.total(s.m) };
 })();

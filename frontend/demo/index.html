@@ -2,41 +2,25 @@
 <html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>눈치밥 시연</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
-<link rel="stylesheet" href="demo.css?v=1"></head>
+<link rel="stylesheet" href="demo.css?v=2"></head>
 <body>
-<header id="bar">
- <div class="brand"><svg viewBox="0 0 128 96" aria-hidden="true"><path d="M14 30 H114 L102 78 H26 Z" fill="#FFF" stroke="#111" stroke-width="7"/><path d="M22 30 C30 10, 98 10, 106 30" fill="#FFF" stroke="#111" stroke-width="7"/><rect x="38" y="80" width="52" height="12" fill="#111"/><rect x="40" y="40" width="20" height="16" fill="#FFF" stroke="#111" stroke-width="6"/><rect x="70" y="40" width="20" height="16" fill="#FFF" stroke="#111" stroke-width="6"/><rect x="50" y="42" width="8" height="12" fill="#111"/><rect x="80" y="42" width="8" height="12" fill="#111"/><rect x="44" y="62" width="40" height="6" fill="#FFE14D"/></svg>
-  <div><strong>눈치밥</strong><span id="brand-day"></span></div></div>
- <strong id="scene-name"></strong>
- <span class="grow"></span>
- <div id="flow" role="img" aria-label="흐름: 입력(예약·피드백) → 처리(AI 예측·대기 계산) → 출력(신호등·추천·교실 배정표), 피드백은 다시 보정에 쓰인다">
-  <div class="fg"><span class="grp">입력</span><div class="nodes"><span data-node="book">예약</span><span data-node="fb">피드백</span></div></div>
-  <svg class="arrow" width="30" height="12" viewBox="0 0 30 12" aria-hidden="true"><path d="M1 6H27M22 2l5 4-5 4"/></svg>
-  <div class="fg"><span class="grp">처리</span><div class="nodes"><span data-node="ai">AI 예측</span><span data-node="queue">대기 계산</span></div></div>
-  <svg class="arrow" width="30" height="12" viewBox="0 0 30 12" aria-hidden="true"><path d="M1 6H27M22 2l5 4-5 4"/></svg>
-  <div class="fg"><span class="grp">출력</span><div class="nodes"><span data-node="light">신호등·추천</span><span data-node="board">교실 배정표</span></div></div>
-  <svg class="back" aria-hidden="true"><path/></svg><span class="learn-label">다시 보정</span>
- </div>
- <time id="clock" aria-label="시연 시각">07:10</time>
- <span id="count">1 / 6</span>
-</header>
-<main id="stage">
- <div id="phone"><iframe id="app-student" title="눈치밥 학생 앱 (실제 화면)"></iframe></div>
- <iframe id="app-admin" title="눈치밥 관리자 웹 (실제 화면)" hidden></iframe>
- <section id="over" hidden></section>
- <div id="bigclock" hidden aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="#fff" stroke="#111" stroke-width="4"/><line id="bc-hour" x1="32" y1="32" x2="32" y2="18" stroke="#111" stroke-width="5"/><line id="bc-min" x1="32" y1="32" x2="32" y2="9" stroke="#111" stroke-width="3"/><rect x="29" y="29" width="6" height="6" fill="#FFE14D" stroke="#111" stroke-width="1.5"/></svg><time id="bc-time"></time></div>
- <div id="card" hidden role="status" aria-live="polite"><i class="tail" aria-hidden="true"></i>
-  <div id="c-body"><div class="c-top"><span id="c-step"></span></div>
-   <div id="c-big"></div><div id="c-small"></div><div id="c-act" class="c-act"></div></div>
- </div>
- <div id="setup" hidden>
-  <strong>시연 설정</strong>
-  <div class="speed" role="group" aria-label="속도"><span>속도</span><button data-speed="slow">느리게</button><button data-speed="normal">보통</button><button data-speed="fast">빠르게</button></div>
-  <button data-act="restart">처음부터</button>
-  <button data-act="popout">새 창으로 열기</button>
-  <span class="muted">→ 다음 · ← 이전 · 1~6 장면 · S 설정<br>시연 데이터는 이 탭에만 있고 서버에 저장하지 않음</span>
- </div>
-</main>
-<script src="data.js?v=1"></script>
-<script src="demo.js?v=1"></script>
+<div id="fit"><div id="app">
+ <header id="bar">
+  <div class="brand"><svg viewBox="0 0 128 96" aria-hidden="true"><path d="M14 30 H114 L102 78 H26 Z" fill="#FFF" stroke="#111" stroke-width="7"/><path d="M22 30 C30 10, 98 10, 106 30" fill="#FFF" stroke="#111" stroke-width="7"/><rect x="38" y="80" width="52" height="12" fill="#111"/><rect x="40" y="40" width="20" height="16" fill="#FFF" stroke="#111" stroke-width="6"/><rect x="70" y="40" width="20" height="16" fill="#FFF" stroke="#111" stroke-width="6"/><rect x="50" y="42" width="8" height="12" fill="#111"/><rect x="80" y="42" width="8" height="12" fill="#111"/><rect x="44" y="62" width="40" height="6" fill="#FFE14D"/></svg><strong>눈치밥</strong></div>
+  <span id="part"></span>
+  <strong id="scene"></strong>
+  <span class="grow"></span>
+  <ol id="dots" aria-label="장면"></ol>
+  <time id="clock"></time>
+ </header>
+ <main id="stage">
+  <section id="cap" aria-live="polite"><div id="cap-k"></div><h1 id="cap-h"></h1><p id="cap-p"></p></section>
+  <section id="viz" aria-hidden="true"></section>
+  <div id="device"><div id="screen"></div></div>
+ </main>
+ <nav id="ctl"><span id="vnote">가상 예측 · 실측 전 · 학생 수·입장 시각은 실제</span><button id="prev" aria-label="이전">◀</button><span id="stepno"></span><button id="next" aria-label="다음">다음 ▶</button></nav>
+ <div id="setup" hidden><strong>시연 설정</strong><button data-act="reset">처음부터 (R)</button><div class="jump"></div><span class="muted">→ Space PageDown 다음 · ← PageUp 이전 · 1~6 장면 · R 처음부터 · S 닫기</span></div>
+</div></div>
+<script src="school.js?v=2"></script>
+<script src="demo.js?v=2"></script>
 </body></html>
