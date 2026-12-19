@@ -49,3 +49,8 @@ streamlit run app.py
 - scikit-learn이 없으면 학생 앱은 기존 계산식으로 자동으로 돌아간다.
 
 발표 전 초기화: 관리자 → 학교 설정 → **시연 데이터 초기화**. 데이터는 서버 파일에 저장되므로 재배포하거나 앱이 잠들었다 깨면 초기화될 수 있습니다.
+
+## 발표자료 웹 (`?slides=1`)
+- `https://nunchibap.streamlit.app/?slides=1` — 원본은 Claude 아티팩트 '눈치밥 최종 발표'
+- 고칠 때: `frontend/slides/src/` (deck.json · deck.css · slides/*.html) 를 바꾸고 `python frontend/slides/build.py`
+- 키: → Space 다음 · ← 이전 · N 발표 메모 · F 전체 화면 · 주소 끝 `#5` 로 5장 바로 열기

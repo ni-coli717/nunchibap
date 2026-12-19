@@ -7,5 +7,7 @@ import nb_bridge as br  # noqa: E402
 
 if st.query_params.get("demo") == "1":  # 발표용 시연 웹 (하루 재현)
     br.mount_demo()
+elif st.query_params.get("slides") == "1":  # 발표자료 웹
+    br.mount_slides()
 else:
     br.mount("student", view="student")

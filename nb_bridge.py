@@ -107,3 +107,9 @@ def mount_demo() -> None:
     st.markdown(CHROME, unsafe_allow_html=True)
     _component("demo")(key="nb_demo", default=None)
 
+
+def mount_slides() -> None:
+    """발표자료 웹 (?slides=1). frontend/slides/index.html — 원본은 src/ (Claude 아티팩트 '눈치밥 최종 발표'), build.py 로 만든다."""
+    st.markdown(CHROME, unsafe_allow_html=True)
+    _component("slides")(key="nb_slides", default=None)
+

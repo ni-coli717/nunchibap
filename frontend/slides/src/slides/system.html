@@ -1,0 +1,16 @@
+<section id="system" class="foot-pad">
+<p class="eyebrow">04 · TECHNOLOGY</p>
+<h2>이 추천은 어떻게 계산될까?</h2>
+<div class="row" style="margin-top:72px;gap:0;align-items:stretch">
+ <div class="card rise" style="flex:1"><p class="tag">입력</p><h3 style="margin-top:20px">학교 · 학생 정보</h3><p class="small" style="margin-top:12px">학년별 인원과 입장 시각, 배식대 수, 팀별 방문 예정, 메뉴</p></div>
+ <div style="width:72px;display:flex;align-items:center;justify-content:center"><x-shape kind="arrow-right" style="width:48px;height:40px;background:#111111"></x-shape></div>
+ <div class="card rise d1" style="flex:1"><p class="tag">①</p><h3 style="margin-top:20px">유입 인원 예측</h3><p class="small" style="margin-top:12px">5분 칸마다 몇 명이 올지 · 학년별 도착 분포 + 팀 예약</p></div>
+ <div style="width:72px;display:flex;align-items:center;justify-content:center"><x-shape kind="arrow-right" style="width:48px;height:40px;background:#111111"></x-shape></div>
+ <div class="card rise d2" style="flex:1"><p class="tag">②</p><h3 style="margin-top:20px">대기행렬 계산</h3><p class="small" style="margin-top:12px">앞 칸에서 남은 줄까지 더해 칸별 예상 대기</p></div>
+ <div style="width:72px;display:flex;align-items:center;justify-content:center"><x-shape kind="arrow-right" style="width:48px;height:40px;background:#111111"></x-shape></div>
+ <div class="card rise d3" style="flex:1;background:#FFE14D"><p class="tag">③</p><h3 style="margin-top:20px">방문 시간 추천</h3><p class="small" style="margin-top:12px;color:#111111">팀이 옮겨 갔을 때 대기가 가장 짧은 칸</p></div>
+</div>
+<p class="rise d4" style="margin-top:64px;font-size:32px">시연에서 본 혼잡 · 대기 · 추천은 모두 이 계산 한 줄기에서 나온 값</p>
+<div class="page"><span>눈치밥</span><span>07</span></div>
+<aside>30초. 시연 마지막 질문 그대로 이어서. 입력은 학교 정보와 팀의 방문 예정. ① 칸마다 몇 명이 올지 예측하고 ② 앞 칸에서 남은 줄까지 더해 대기를 계산하고 ③ 팀이 옮겨 갔을 때 가장 덜 기다리는 칸을 추천합니다.</aside>
+</section>

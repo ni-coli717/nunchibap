@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{TITLE}}</title>
+<!-- build.py 가 만드는 파일의 틀. 직접 고치지 말고 src/ 를 고친 뒤 build.py 실행 -->
+{{FONTS}}
+<style>
+{{DECK_CSS}}
+</style>
+<style>
+/* 보는 화면: 1920×1080 한 장을 창에 맞춰 키운다 */
+html,body{margin:0;height:100%;overflow:hidden;background:#2B2B29}
+#fit{position:fixed;inset:0}
+#deck{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:50% 50%;overflow:hidden;background:#F4F3EF;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+#deck>section{position:absolute;left:0;top:0;width:1920px;height:1080px;box-sizing:border-box;overflow:hidden;display:none}
+#deck>section.on{display:block}
+#deck>section *,#deck>section *::before{box-sizing:border-box}
+#deck aside{display:none}
+#bar{position:fixed;right:14px;bottom:12px;display:flex;gap:8px;align-items:center;font:600 13px 'IBM Plex Mono',monospace;color:#CFCDC5;opacity:.35;transition:opacity .2s}
+#bar:hover{opacity:1}
+#bar button{font:inherit;color:#111;background:#F4F3EF;border:2px solid #111;height:30px;padding:0 10px;cursor:pointer}
+#notes{position:fixed;left:16px;right:16px;bottom:52px;max-height:34vh;overflow:auto;background:#111;color:#F4F3EF;border:2px solid #FFE14D;padding:16px 20px;font:400 18px/1.6 'Noto Sans KR',sans-serif;white-space:pre-wrap;display:none}
+#notes.on{display:block}
+@media print{#bar,#notes{display:none!important}html,body{overflow:visible;background:#fff}#fit{position:static;display:block}#deck{transform:none!important;width:auto;height:auto;box-shadow:none}#deck>section{position:relative;display:block;page-break-after:always}}
+@page{size:1920px 1080px;margin:0}
+</style></head>
+<body>
+<div id="fit"><div id="deck">
+{{SLIDES}}
+</div></div>
+<div id="notes" aria-live="polite"></div>
+<div id="bar"><button id="prev" aria-label="이전">◀</button><span id="no"></span><button id="next" aria-label="다음">▶</button><button id="nt" title="발표 메모 (N)">메모</button><button id="fs" title="전체 화면 (F)">전체</button></div>
+<script>
+'use strict';
+(function () {
+  const S = [...document.querySelectorAll('#deck > section')], deck = document.getElementById('deck');
+  let i = 0;
+  const EMBED = /\/component\//.test(location.pathname);
+  if (EMBED && window.parent !== window) try { window.parent.postMessage({ isStreamlitMessage: true, apiVersion: 1, type: 'streamlit:componentReady' }, '*'); } catch (e) {}
+  function fit() { const s = Math.min(innerWidth / 1920, innerHeight / 1080); deck.style.transform = `translate(-50%,-50%) scale(${s})`; }
+  function show(n) {
+    i = Math.max(0, Math.min(S.length - 1, n));
+    S.forEach((s, k) => s.classList.toggle('on', k === i));   // 다시 보일 때 등장 애니메이션이 다시 재생된다
+    document.getElementById('no').textContent = `${i + 1} / ${S.length}`;
+    const a = S[i].querySelector('aside'); document.getElementById('notes').textContent = a ? a.textContent.trim() : '';
+    try { history.replaceState(null, '', '#' + (i + 1)); } catch (e) {}
+  }
+  const next = () => show(i + 1), prev = () => show(i - 1);
+  function key(e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return false;
+    const k = e.key;
+    if (k === 'ArrowRight' || k === 'PageDown' || k === ' ' || k === 'Enter') { next(); return true; }
+    if (k === 'ArrowLeft' || k === 'PageUp' || k === 'Backspace') { prev(); return true; }
+    if (k === 'Home') { show(0); return true; }
+    if (k === 'End') { show(S.length - 1); return true; }
+    if (k === 'n' || k === 'N') { document.getElementById('notes').classList.toggle('on'); return true; }
+    if (k === 'f' || k === 'F') { full(); return true; }
+    return false;
+  }
+  function full() { const el = document.documentElement; if (!document.fullscreenElement) el.requestFullscreen?.().catch(() => {}); else document.exitFullscreen?.(); }
+  addEventListener('keydown', e => { if (key(e)) e.preventDefault(); });
+  if (EMBED) try { window.parent.addEventListener('keydown', e => { if (key(e)) e.preventDefault(); }); } catch (e) {}
+  deck.addEventListener('click', e => { if (e.target.closest('a')) return; const r = deck.getBoundingClientRect(); (e.clientX - r.left < r.width * .3 ? prev : next)(); });
+  document.getElementById('next').onclick = next; document.getElementById('prev').onclick = prev;
+  document.getElementById('nt').onclick = () => document.getElementById('notes').classList.toggle('on');
+  document.getElementById('fs').onclick = full;
+  addEventListener('resize', fit); fit();
+  const h = parseInt(location.hash.slice(1), 10); show(Number.isFinite(h) ? h - 1 : 0);
+  window.__slides = { get i() { return i; }, n: S.length, show };
+})();
+</script>
+</body></html>

@@ -324,7 +324,7 @@ $('setup').addEventListener('click', e => { const a = e.target.closest('[data-ac
 $('dots').innerHTML = SCENES.map((n, k) => `<li><button data-j="${k}" title="${n}">${k + 1}. ${n}</button></li>`).join('');
 $('dots').addEventListener('click', e => { const j = e.target.closest('[data-j]')?.dataset.j; if (j != null) jump(+j); });
 document.querySelector('#setup .jump').innerHTML = SCENES.map((n, k) => `<button data-j="${k}">${k + 1}. ${n}</button>`).join('');
-function fit() { const s = Math.min(innerWidth / 1366, innerHeight / 768); $('app').style.transform = `scale(${s})`; }
+function fit() { const s = Math.min(innerWidth / 1366, innerHeight / 768); $('app').style.transform = `translate(-50%,-50%) scale(${s})`; }
 addEventListener('resize', fit); fit();
 go(0, false);
 window.__demo = { get step() { return i; }, get scene() { return STEPS[i].sc; }, get hint() { return STEPS[i].hint; }, get playing() { return !!playing; }, get state() { return cur; }, steps: STEPS.length, stateAt, total: s => N.total(s.m) };

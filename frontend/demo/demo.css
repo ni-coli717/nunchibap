@@ -8,8 +8,8 @@
 button{font:inherit;letter-spacing:inherit;color:inherit;background:none;border:0;padding:0;border-radius:0;cursor:pointer}
 button:focus-visible{outline:3px solid #2457D6;outline-offset:2px}
 [hidden]{display:none!important}.mono{font-family:var(--mono);letter-spacing:0}.muted{color:var(--grey);font-size:12px;line-height:1.6}
-#fit{position:fixed;inset:0;display:grid;place-items:center}
-#app{position:relative;width:1366px;height:768px;background:var(--desk);overflow:hidden;transform-origin:50% 50%;flex:none}
+#fit{position:fixed;inset:0}
+#app{position:absolute;left:50%;top:50%;width:1366px;height:768px;background:var(--desk);overflow:hidden;transform-origin:50% 50%}
 
 /* 위 띠 */
 #bar{height:64px;display:flex;align-items:center;gap:18px;padding:0 24px;background:#fff;border-bottom:2px solid var(--ink)}
