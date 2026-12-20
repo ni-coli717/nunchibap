@@ -1,24 +1,24 @@
 <section id="appx-inputs" class="foot-pad">
-<p class="eyebrow">부록 · 질의응답용</p>
+<p class="eyebrow">부록: 질의응답용</p>
 <h2>모델 입력과 계산</h2>
 <div class="row" style="margin-top:48px;gap:48px;align-items:stretch">
  <div class="card" style="flex:1"><h3>계산</h3>
   <ul style="margin:20px 0 0;padding-left:36px;font-size:26px;line-height:1.6">
-   <li>칸 = 12:00부터 5분 단위 · 학년 입장 전 칸은 추천 안 함</li>
+   <li>칸 = 12:00부터 5분 단위, 학년 입장 전 칸은 추천 안 함</li>
    <li>칸의 줄 = 앞 칸 남은 줄 + 이 칸 도착</li>
    <li>예상 대기 = 줄 ÷ (8.5 × 2)명/분</li>
    <li>추천 = 그 팀이 옮겨 갔을 때 대기가 가장 짧은 칸 (12:25까지)</li>
-   <li>팀 이동: 원래 칸 −인원, 새 칸 +인원 · 총인원 그대로</li>
+   <li>팀 이동: 원래 칸 −인원, 새 칸 +인원, 총인원 그대로</li>
   </ul></div>
  <div class="card" style="flex:1"><h3>출처와 상태</h3>
   <ul style="margin:20px 0 0;padding-left:36px;font-size:26px;line-height:1.6">
-   <li>학생 수·학급: 학교 재학생 현황 (566명)</li>
-   <li>입장 시각·배식대·점심시간: 학교 운영 방식</li>
+   <li>학생 수, 학급: 학교 재학생 현황 (566명)</li>
+   <li>입장 시각, 배식대, 점심시간: 학교 운영 방식</li>
    <li>대기 체감: 1차 설문 43명</li>
-   <li>이용률·배식 속도·도착 분포: 가정 · 측정 예정</li>
-   <li>도입 전후 비교: 위 가정으로 돌린 시뮬레이션 · 수락 30% 가정</li>
+   <li>이용률, 배식 속도, 도착 분포: 가정, 측정 예정</li>
+   <li>도입 전후 비교: 위 가정으로 돌린 시뮬레이션, 수락 30% 가정</li>
   </ul></div>
 </div>
-<div class="page"><span>코드: github.com/ni-coli717/nunchibap · frontend/demo/school.js</span><span>16</span></div>
+<div class="page"><span>코드: github.com/ni-coli717/nunchibap (frontend/demo/school.js)</span><span>19</span></div>
 <aside>질문 대비용. 계산 방식과 각 숫자의 출처, 가정인 값을 정리했습니다.</aside>
 </section>

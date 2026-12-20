@@ -37,14 +37,17 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2B2B29}
   const EMBED = /\/component\//.test(location.pathname);
   if (EMBED && window.parent !== window) try { window.parent.postMessage({ isStreamlitMessage: true, apiVersion: 1, type: 'streamlit:componentReady' }, '*'); } catch (e) {}
   function fit() { const s = Math.min(innerWidth / 1920, innerHeight / 1080); deck.style.transform = `translate(-50%,-50%) scale(${s})`; }
-  function show(n) {
+  const F = s => [...s.querySelectorAll('.fragment')];
+  function show(n, all) {
     i = Math.max(0, Math.min(S.length - 1, n));
+    F(S[i]).forEach(f => f.classList.toggle('visible', !!all));   // 클릭 단계: 처음엔 숨김, 뒤로 오면 다 보임
     S.forEach((s, k) => s.classList.toggle('on', k === i));   // 다시 보일 때 등장 애니메이션이 다시 재생된다
     document.getElementById('no').textContent = `${i + 1} / ${S.length}`;
     const a = S[i].querySelector('aside'); document.getElementById('notes').textContent = a ? a.textContent.trim() : '';
     try { history.replaceState(null, '', '#' + (i + 1)); } catch (e) {}
   }
-  const next = () => show(i + 1), prev = () => show(i - 1);
+  function next() { const f = F(S[i]).find(x => !x.classList.contains('visible')); if (f) f.classList.add('visible'); else show(i + 1); }
+  function prev() { const v = F(S[i]).filter(x => x.classList.contains('visible')); if (v.length) v.at(-1).classList.remove('visible'); else show(i - 1, true); }
   function key(e) {
     if (e.altKey || e.ctrlKey || e.metaKey) return false;
     const k = e.key;
@@ -65,7 +68,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2B2B29}
   document.getElementById('fs').onclick = full;
   addEventListener('resize', fit); fit();
   const h = parseInt(location.hash.slice(1), 10); show(Number.isFinite(h) ? h - 1 : 0);
-  window.__slides = { get i() { return i; }, n: S.length, show };
+  window.__slides = { get i() { return i; }, n: S.length, show, next };
 })();
 </script>
 </body></html>

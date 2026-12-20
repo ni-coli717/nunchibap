@@ -1,17 +1,1 @@
-{"v":5,"createdOnFiles":{"v":1,"at":"2026-12-14T16:18:59Z"},"lists":"css","format":{"v":1,"shared":["project/deck.css"]},
-"title":"눈치밥 최종 발표",
-"order":["cover","why-line","survey","idea","intro","demo","system","queue","feedback","school","compare","verify","model","scale","closing","appx-inputs"],
-"cover":"cover",
-"sections":{
- "p1":{"description":"Problem — 급식 줄이 왜 생기고 학생들이 얼마나 기다리는지","start":"cover"},
- "p2":{"description":"Solution — 배식 능력 대신 도착 시각을 고르게","start":"idea"},
- "p3":{"description":"Live Demo — 시연 웹으로 전환 (3분)","start":"demo"},
- "p4":{"description":"Technology — 유입 예측, 대기행렬, 동적 추천, 피드백","start":"system"},
- "p5":{"description":"Validation — 마송고 조건으로 계산한 도입 전후와 검증 계획","start":"school"},
- "p6":{"description":"Business — 학생 무료, 학교 B2B, 다른 학교로 확장","start":"model"},
- "p7":{"description":"Closing — 기다리는 시간에서 쓸 수 있는 시간으로","start":"closing"},
- "ap":{"description":"부록 — 모델 입력값: 확정과 가정","start":"appx-inputs"}},
-"faces":{
- "noto-sans-kr":{"family":"Noto Sans KR","href":"https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap"},
- "ibm-plex-mono":{"family":"IBM Plex Mono","href":"https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&display=swap"}},
-"designSystems":[]}
+{"v": 5, "createdOnFiles": {"v": 1, "at": "2026-12-14T16:18:59Z"}, "lists": "css", "format": {"v": 1, "shared": ["project/deck.css"]}, "title": "눈치밥 최종 발표", "order": ["cover", "why-line", "why-cause", "survey", "not-only-us", "idea", "intro", "demo", "references", "system", "queue", "feedback", "school", "compare", "verify", "model", "scale", "closing", "appx-inputs"], "cover": "cover", "sections": {"p1": {"description": "Problem: 급식 줄이 왜 생기고, 우리 학교와 다른 학교에서 얼마나 기다리는지", "start": "cover"}, "p2": {"description": "Solution: 배식 능력 대신 도착 시각을 고르게", "start": "idea"}, "p3": {"description": "Live Demo: 시연 웹으로 전환 (3분)", "start": "demo"}, "p4": {"description": "Technology: 참고 자료, 유입 예측, 대기행렬, 동적 추천, 피드백", "start": "references"}, "p5": {"description": "Validation: 마송고 조건으로 계산한 도입 전후와 검증 계획", "start": "school"}, "p6": {"description": "Business: 학생 무료, 학교 B2B, 다른 학교로 확장", "start": "model"}, "p7": {"description": "Closing: 기다리는 시간에서 쓸 수 있는 시간으로", "start": "closing"}, "ap": {"description": "부록: 모델 입력값", "start": "appx-inputs"}}, "faces": {"noto-sans-kr": {"family": "Noto Sans KR", "href": "https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap"}, "ibm-plex-mono": {"family": "IBM Plex Mono", "href": "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&display=swap"}}, "designSystems": []}
