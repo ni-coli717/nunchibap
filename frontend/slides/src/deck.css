@@ -37,3 +37,7 @@ p{margin:0;font-size:38px;line-height:1.45}
 .postit.fragment.visible{transform:rotate(var(--r,0deg))}
 .bang.fragment{transform:scale(1.04)}
 .bang.fragment.visible{transform:none}
+.fragment.out{opacity:1;transform:none}
+.fragment.out.visible{opacity:0}
+.fragment.move{opacity:1;transform:translate(var(--dx,0px),var(--dy,0px));transition:transform .9s cubic-bezier(.65,0,.35,1)}
+.fragment.move.visible{transform:none}

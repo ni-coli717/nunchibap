@@ -46,8 +46,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2B2B29}
     const a = S[i].querySelector('aside'); document.getElementById('notes').textContent = a ? a.textContent.trim() : '';
     try { history.replaceState(null, '', '#' + (i + 1)); } catch (e) {}
   }
-  function next() { const f = F(S[i]).find(x => !x.classList.contains('visible')); if (f) f.classList.add('visible'); else show(i + 1); }
-  function prev() { const v = F(S[i]).filter(x => x.classList.contains('visible')); if (v.length) v.at(-1).classList.remove('visible'); else show(i - 1, true); }
+  const K = (f, k) => f.dataset.fragmentIndex != null ? +f.dataset.fragmentIndex : 1000 + k;   // 같은 번호는 한 번에
+  function next() { const fs = F(S[i]), hid = fs.map((f, k) => [f, K(f, k)]).filter(([f]) => !f.classList.contains('visible')); if (!hid.length) return show(i + 1); const m = Math.min(...hid.map(x => x[1])); hid.forEach(([f, k]) => k === m && f.classList.add('visible')); }
+  function prev() { const fs = F(S[i]), vis = fs.map((f, k) => [f, K(f, k)]).filter(([f]) => f.classList.contains('visible')); if (!vis.length) return show(i - 1, true); const m = Math.max(...vis.map(x => x[1])); vis.forEach(([f, k]) => k === m && f.classList.remove('visible')); }
   function key(e) {
     if (e.altKey || e.ctrlKey || e.metaKey) return false;
     const k = e.key;

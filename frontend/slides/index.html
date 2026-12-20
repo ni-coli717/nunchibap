@@ -44,6 +44,10 @@ p{margin:0;font-size:38px;line-height:1.45}
 .postit.fragment.visible{transform:rotate(var(--r,0deg))}
 .bang.fragment{transform:scale(1.04)}
 .bang.fragment.visible{transform:none}
+.fragment.out{opacity:1;transform:none}
+.fragment.out.visible{opacity:0}
+.fragment.move{opacity:1;transform:translate(var(--dx,0px),var(--dy,0px));transition:transform .9s cubic-bezier(.65,0,.35,1)}
+.fragment.move.visible{transform:none}
 
 </style>
 <style>
@@ -93,23 +97,17 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2B2B29}
 <section id="why-cause" class="foot-pad">
 <p class="eyebrow">01 PROBLEM</p>
 <h2>마송고의 점심시간</h2>
-<div class="row" style="margin-top:48px;gap:32px;align-items:stretch">
- <div class="card rise" style="flex:1"><p class="small">재학생</p><p class="num">566<span style="font-size:48px">명</span></p><p class="small" style="margin-top:16px">1학년 209<br>2학년 157<br>3학년 200</p></div>
- <div class="card rise d1" style="flex:1"><p class="small">배식대</p><p class="num">2<span style="font-size:48px">줄</span></p><p class="small" style="margin-top:16px">늘릴 수 없는 처리 용량</p></div>
- <div class="card rise d2" style="flex:1.5"><p class="small">학년별 입장 (점심 12:00~12:40)</p>
-  <div style="margin-top:20px;display:flex;flex-direction:column;gap:14px">
-   <div class="row" style="gap:20px;align-items:center"><span class="mono" style="font-size:40px;font-weight:600;width:130px">12:00</span><span class="tag ink">3학년</span></div>
-   <div class="row" style="gap:20px;align-items:center"><span class="mono" style="font-size:40px;font-weight:600;width:130px">12:05</span><span class="tag">2학년</span></div>
-   <div class="row" style="gap:20px;align-items:center"><span class="mono" style="font-size:40px;font-weight:600;width:130px">12:10</span><span class="tag y">1학년</span></div>
-  </div></div>
+<div class="row rise" style="margin-top:72px;align-items:center;justify-content:center;gap:64px">
+ <div class="card" style="text-align:center;padding:48px 72px"><p class="small">학생</p><p class="num" style="font-size:200px">566<span style="font-size:80px">명</span></p></div>
+ <svg viewBox="0 0 70 60" style="width:150px;height:110px;background:#111111;background:none" aria-hidden="true"><path d="M0 30 H62 M44 10 L66 30 L44 50" fill="none" stroke="#111111" stroke-width="10"/></svg>
+ <div class="card" style="text-align:center;padding:48px 72px;background:#FFE14D"><p class="small" style="color:#111111">배식대</p><p class="num" style="font-size:200px">2<span style="font-size:80px">줄</span></p></div>
 </div>
-<p class="rise d3" style="margin-top:48px;font-size:48px;font-weight:900;letter-spacing:-0.04em">입장이 열리는 순간 <span class="mark">한꺼번에 몰린다</span></p>
-<p class="rise d3" style="margin-top:12px;font-size:40px;font-weight:700">처리 용량보다 도착이 빠를 때 줄이 발생</p>
+<p class="rise d2" style="margin-top:72px;font-size:56px;font-weight:900;letter-spacing:-0.04em;text-align:center">처리 용량보다 도착이 빠를 때 줄이 발생</p>
 <div class="fragment bang" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(17,17,17,.55)">
  <div class="postit" style="transform:rotate(-3deg);padding:72px 120px;box-shadow:16px 16px 0 #111111"><p style="font-size:150px;font-weight:900;line-height:1.1;letter-spacing:-0.05em">병목 현상이<br>원인!</p></div>
 </div>
 <div class="page"><span>눈치밥</span><span>03</span></div>
-<aside>35초. 우리 학교 조건으로 보면, 566명이 배식대 2줄로 40분 안에 먹습니다. 3학년 12시, 2학년 5분 뒤, 1학년 10분 뒤 입장. 문이 열리는 순간 다 같이 몰립니다. 배식대가 처리하는 속도보다 도착이 빠르면 줄이 생깁니다. (클릭) 병목 현상이 원인입니다.</aside>
+<aside>30초. 우리 학교는 566명이 배식대 2줄로 점심을 먹습니다. 학년별로 5분 간격 입장이라 문이 열리는 순간 몰립니다. 배식대가 처리하는 속도보다 도착이 빠르면 줄이 생깁니다. (클릭) 병목 현상이 원인입니다.</aside>
 </section>
 
 <section id="survey" class="foot-pad">
@@ -168,32 +166,25 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2B2B29}
 </section>
 
 <section id="intro" class="dark">
-<div style="display:flex;flex-direction:column;height:824px">
 <p class="eyebrow">02 SOLUTION</p>
-<div style="flex:1"></div>
-<div class="row rise" style="align-items:center;gap:48px">
-<svg width="240" height="180" viewBox="0 0 128 96" aria-label="눈치밥 밥그릇 로고"><path d="M14 30 H114 L102 78 H26 Z" fill="#FFFFFF" stroke="#F4F3EF" stroke-width="5"/><path d="M22 30 C30 10, 98 10, 106 30" fill="#FFFFFF" stroke="#F4F3EF" stroke-width="5"/><rect x="38" y="80" width="52" height="12" fill="#FFE14D"/><rect x="40" y="40" width="20" height="16" fill="#FFFFFF" stroke="#111111" stroke-width="5"/><rect x="70" y="40" width="20" height="16" fill="#FFFFFF" stroke="#111111" stroke-width="5"/><rect x="50" y="42" width="8" height="12" fill="#111111"/><rect x="80" y="42" width="8" height="12" fill="#111111"/><rect x="44" y="62" width="40" height="6" fill="#FFE14D"/></svg>
-<div><h1 style="color:#FFE14D">눈치밥</h1><p style="font-size:44px;font-weight:700;margin-top:12px">밥 먹을 타이밍, 눈치밥이 알려 줄게</p></div>
+<h2 style="color:#F4F3EF">하루 세 번, 눈치밥</h2>
+<div style="position:relative;height:640px;margin-top:40px">
+ <div class="postit fragment" style="position:absolute;left:40px;top:60px;width:520px;--r:-4deg;background:#FFE14D;padding:48px 52px;box-shadow:12px 12px 0 #000000"><p style="font-size:64px;font-weight:900;letter-spacing:-0.04em;color:#111111">아침</p><p style="font-size:40px;font-weight:700;margin-top:16px;color:#111111">앱에서<br>방문 시간 정하기</p></div>
+ <div class="postit fragment" style="position:absolute;left:600px;top:140px;width:520px;--r:3deg;background:#FFFFFF;padding:48px 52px;box-shadow:12px 12px 0 #000000"><p style="font-size:64px;font-weight:900;letter-spacing:-0.04em;color:#111111">점심</p><p style="font-size:40px;font-weight:700;margin-top:16px;color:#111111">교실 TV로<br>출발 시간 확인</p></div>
+ <div class="postit fragment" style="position:absolute;left:1160px;top:40px;width:520px;--r:-2deg;background:#FFE14D;padding:48px 52px;box-shadow:12px 12px 0 #000000"><p style="font-size:64px;font-weight:900;letter-spacing:-0.04em;color:#111111">하교 후</p><p style="font-size:40px;font-weight:700;margin-top:16px;color:#111111">30초 기록</p></div>
 </div>
-<p class="lead rise d1" style="margin-top:56px;max-width:1500px">시간대별 혼잡을 미리 계산하고, 팀마다 덜 붐비는 방문 시간을 추천하는 서비스</p>
-<div class="row rise d2" style="margin-top:48px;gap:24px">
-<span class="tag y">아침: 앱에서 방문 시간</span><span class="tag">점심: 교실 TV</span><span class="tag">하교 후: 30초 기록</span>
+<div class="fragment bang" style="position:absolute;inset:0;background:rgba(17,17,17,.9);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:flex;flex-direction:column;justify-content:center;padding:0 104px">
+ <div class="row" style="align-items:center;gap:56px"><svg width="260" height="195" viewBox="0 0 128 96" aria-label="눈치밥 밥그릇 로고"><path d="M14 30 H114 L102 78 H26 Z" fill="#FFFFFF" stroke="#F4F3EF" stroke-width="5"/><path d="M22 30 C30 10, 98 10, 106 30" fill="#FFFFFF" stroke="#F4F3EF" stroke-width="5"/><rect x="38" y="80" width="52" height="12" fill="#FFE14D"/><rect x="40" y="40" width="20" height="16" fill="#FFFFFF" stroke="#111111" stroke-width="5"/><rect x="70" y="40" width="20" height="16" fill="#FFFFFF" stroke="#111111" stroke-width="5"/><rect x="50" y="42" width="8" height="12" fill="#111111"/><rect x="80" y="42" width="8" height="12" fill="#111111"/><rect x="44" y="62" width="40" height="6" fill="#FFE14D"/></svg><div><p style="font-size:180px;font-weight:900;line-height:1;letter-spacing:-0.06em;color:#FFE14D">눈치밥</p><p style="font-size:52px;font-weight:700;margin-top:20px;color:#F4F3EF">밥 먹을 타이밍, 눈치밥이 알려 줄게</p></div></div>
+ <p style="margin-top:64px;font-size:44px;line-height:1.45;color:#C9C7BF">시간대별 혼잡을 미리 계산하고,<br>팀마다 덜 붐비는 방문 시간을 추천하는 서비스</p>
 </div>
-<div style="flex:1"></div>
-</div>
-<aside>15초. 그래서 만든 게 눈치밥입니다. 아침에 앱에서 방문 시간을 정하고, 휴대폰이 없는 점심엔 교실 TV로 확인하고, 하교 후 30초 기록. 백문이 불여일견, 바로 보여 드리겠습니다. → 시연 웹으로 전환</aside>
+<aside>20초. (클릭마다 하나씩) 아침엔 앱에서 방문 시간을 정하고, 휴대폰이 없는 점심엔 교실 TV로 확인하고, 하교 후 30초 기록. (클릭) 이 모든 걸 해 주는 서비스가 눈치밥입니다. 바로 보여 드리겠습니다. → 시연 웹으로 전환</aside>
 </section>
 
 <section id="demo" class="yellow">
-<p class="eyebrow" style="color:#111111">03 LIVE DEMO (3분)</p>
-<h2>이예니 팀의 급식시간</h2>
-<div class="row" style="margin-top:56px;gap:48px;align-items:flex-start">
- <div class="card" style="flex:1"><p class="tag ink">PART 01</p><h3 style="margin-top:20px">학생이 쓰는 순서</h3><p class="small" style="margin-top:12px;color:#111111">홈 → 팀 → 방문 시간 → 추천 → 하교 후 기록</p></div>
- <div class="card" style="flex:1.5"><p class="tag ink">PART 02</p><h3 style="margin-top:20px">시스템 안쪽</h3>
-  <ol style="margin:16px 0 0;padding-left:40px;font-size:34px;line-height:1.6">
-   <li>이재영 불참 → 다시 참석</li><li>프린터 때문에 방문 시간 변경</li><li>다른 팀 선택에 따라 바뀌는 추천</li><li>오수아 지각, 교실 TV</li><li>하교 후 기록</li></ol></div>
+<div style="height:904px;display:flex;flex-direction:column;align-items:center;justify-content:center">
+<h1 class="rise" style="font-size:180px;text-align:center;line-height:1.1">예시를 통한<br>시연</h1>
+<p class="mono rise d1" style="margin-top:72px;font-size:32px;font-weight:600"><a href="https://nunchibap.streamlit.app/?demo=1" target="_blank" rel="noopener" style="color:inherit">nunchibap.streamlit.app/?demo=1</a></p>
 </div>
-<p class="mono" style="margin-top:48px;font-size:44px;font-weight:600"><a href="https://nunchibap.streamlit.app/?demo=1" target="_blank" rel="noopener" style="color:inherit">nunchibap.streamlit.app/?demo=1</a></p>
 <aside>여기서 시연 웹으로 전환. 시연 마지막 화면 "이 추천은 어떻게 계산될까?"에서 PPT로 돌아와 다음 장으로 넘어갑니다. 전환이 안 될 때는 단일 HTML 파일(눈치밥_시연웹.html)을 미리 열어 두기.</aside>
 </section>
 
@@ -210,6 +201,27 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2B2B29}
 <aside>30초. 추천 계산은 그냥 만든 게 아니라 이런 자료들을 참고했습니다. (클릭할 때마다 하나씩) [자료 1] [자료 2] [자료 3] [자료 4]. 이걸 바탕으로 만든 계산 구조가 다음 장입니다.</aside>
 </section>
 
+<section id="how-built" class="foot-pad">
+<p class="eyebrow">04 TECHNOLOGY</p>
+<h2>연구를 바탕으로 만든 눈치밥 모델</h2>
+<div class="row" style="margin-top:48px;gap:0;align-items:stretch">
+ <div class="card rise" style="flex:1"><p class="tag">참고한 연구</p>
+  <p style="margin-top:24px;font-size:36px;font-weight:900">대기행렬 이론</p><p class="small" style="margin-top:6px">줄이 생기고 줄어드는 원리</p>
+  <p style="margin-top:24px;font-size:36px;font-weight:900">회귀 분석</p><p class="small" style="margin-top:6px">과거 기록으로 인원 예측</p>
+  <p style="margin-top:24px;font-size:36px;font-weight:900">선택 확률 모델</p><p class="small" style="margin-top:6px">추천을 받아들일 가능성</p></div>
+ <div style="width:96px;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 70 60" style="width:64px;height:54px;background:#111111;background:none" aria-hidden="true"><path d="M0 30 H62 M44 10 L66 30 L44 50" fill="none" stroke="#111111" stroke-width="10"/></svg></div>
+ <div class="card rise d1" style="flex:1"><p class="tag">파라미터 구성</p>
+  <p style="margin-top:24px;font-size:34px;line-height:1.75">배식 속도<br>학년별 도착 분포<br>급식 이용률<br>요일, 메뉴, 날씨<br>추천 수락률</p></div>
+ <div style="width:96px;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 70 60" style="width:64px;height:54px;background:#111111;background:none" aria-hidden="true"><path d="M0 30 H62 M44 10 L66 30 L44 50" fill="none" stroke="#111111" stroke-width="10"/></svg></div>
+ <div class="card rise d2" style="flex:1.25;background:#FFE14D"><p class="tag ink">눈치밥 모델</p>
+  <p style="margin-top:24px;font-size:36px;font-weight:900">칸별 인원 예측</p><p class="small" style="margin-top:6px;color:#111111">그래디언트 부스팅 회귀</p>
+  <p style="margin-top:24px;font-size:36px;font-weight:900">추천 수락 예측</p><p class="small" style="margin-top:6px;color:#111111">로지스틱 회귀</p>
+  <p style="margin-top:24px;font-size:36px;font-weight:900">기록으로 자동 보정</p><p class="small" style="margin-top:6px;color:#111111">선형 회귀로 예약과 실제 차이 보정</p></div>
+</div>
+<div class="page"><span>눈치밥</span><span>10</span></div>
+<aside>35초. 앞의 자료들을 바탕으로 모델을 구성했습니다. 대기행렬 이론에서 줄이 생기는 원리를, 회귀 분석에서 과거 기록으로 인원을 예측하는 방법을, 선택 확률 모델에서 추천을 받아들일 가능성을 가져왔습니다. 여기에 배식 속도, 학년별 도착 분포, 이용률, 요일, 메뉴, 날씨, 수락률을 파라미터로 넣었습니다. 칸별 인원은 그래디언트 부스팅 회귀로, 추천 수락은 로지스틱 회귀로 예측하고, 기록이 쌓이면 선형 회귀로 예약과 실제 인원 차이를 보정합니다. 기록이 10일 미만이면 계산식으로 돌리고, 20일부터는 AI가 기본 통계보다 정확할 때만 바꿉니다.</aside>
+</section>
+
 <section id="system" class="foot-pad">
 <p class="eyebrow">04 TECHNOLOGY</p>
 <h2>이 추천은 어떻게 계산될까?</h2>
@@ -222,38 +234,56 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2B2B29}
  <div style="width:72px;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 70 60" style="width:48px;height:40px;background:#111111;background:none" aria-hidden="true"><path d="M0 30 H62 M44 10 L66 30 L44 50" fill="none" stroke="#111111" stroke-width="10"/></svg></div>
  <div class="card rise d3" style="flex:1;background:#FFE14D"><p class="tag">③</p><h3 style="margin-top:20px;font-size:38px">방문 시간 추천</h3><p style="margin-top:16px;font-size:30px;line-height:1.6">팀이 옮겨 갔을 때<br>대기가 가장 짧은 칸</p></div>
 </div>
-<div class="page"><span>눈치밥</span><span>10</span></div>
+<div class="page"><span>눈치밥</span><span>11</span></div>
 <aside>30초. 시연 마지막 질문 그대로 이어서. 입력은 학교 정보와 팀의 방문 예정. ① 칸마다 몇 명이 올지 예측하고 ② 앞 칸에서 남은 줄까지 더해 대기를 계산하고 ③ 팀이 옮겨 갔을 때 가장 덜 기다리는 칸을 추천합니다.</aside>
 </section>
 
 <section id="queue" class="foot-pad">
 <p class="eyebrow">04 TECHNOLOGY</p>
 <h2>남은 줄까지 계산하고, 선택이 바뀌면 다시 계산</h2>
-<div class="row" style="margin-top:56px;gap:48px;align-items:stretch">
- <div class="card rise" style="flex:1"><h3>대기행렬</h3>
-  <div class="col" style="margin-top:28px;gap:20px">
-   <p style="font-size:32px"><b>이 칸의 줄</b> = 앞 칸에서 남은 줄 + 이 칸 도착</p>
-   <p style="font-size:32px"><b>예상 대기</b> = 줄 ÷ 1분 배식 인원</p>
-   <p style="font-size:32px"><b>다음 칸으로</b> = 줄 − 5분 배식 능력</p>
-  </div>
-  <div class="postit" style="margin-top:36px;transform:none;padding:24px 32px"><p style="font-size:34px">12:10: 남은 줄 <b class="mono">7</b> + 도착 <b class="mono">125</b> = 줄 <b class="mono">132</b>명 → 대기 약 <b class="mono">8</b>분</p></div>
- </div>
- <div class="card rise d1" style="flex:1"><h3>동적 추천</h3>
-  <div class="col" style="margin-top:28px;gap:24px">
-   <div class="row" style="gap:20px;align-items:baseline"><span class="num-m">12:25</span><p style="font-size:34px">이예니 팀 추천, 대기 약 2분</p></div>
-   <div class="row" style="gap:20px;align-items:baseline"><span class="num-m" style="color:#6B6B66">+4팀</span><p style="font-size:34px">다른 팀들도 12:25로 이동</p></div>
-   <div class="row" style="gap:20px;align-items:baseline"><span class="num-m">12:20</span><p style="font-size:34px">다음 팀부터 추천이 바뀜</p></div>
-  </div>
-  <p class="small" style="margin-top:32px">같은 시간을 모두에게 추천하지 않음, 팀이 옮기면 원래 칸에서 빼고 새 칸에 더해 다시 계산</p>
- </div>
+<div class="row" style="margin-top:40px;gap:56px;align-items:stretch">
+<div class="rise" style="position:relative;width:1180px;height:620px;flex:none">
+ <div style="position:absolute;left:0;right:0;top:271px;border-top:4px dashed #B42318"></div>
+ <div style="position:absolute;left:40px;top:271px;width:150px;height:289px;background:#111111"></div>
+ <p class="mono" style="position:absolute;left:40px;width:150px;top:574px;text-align:center;font-size:30px;font-weight:600">12:05</p>
+ <div style="position:absolute;left:270px;top:112px;width:150px;height:425px;background:#111111"></div>
+ <div style="position:absolute;left:270px;top:537px;width:150px;height:23px;background:#A8A69E"></div>
+ <p class="mono" style="position:absolute;left:270px;width:150px;top:574px;text-align:center;font-size:30px;font-weight:600">12:10</p>
+ <div style="position:absolute;left:500px;top:156px;width:150px;height:404px;background:#111111"></div>
+ <p class="mono" style="position:absolute;left:500px;width:150px;top:574px;text-align:center;font-size:30px;font-weight:600">12:15</p>
+ <div style="position:absolute;left:730px;top:271px;width:150px;height:289px;background:#111111"></div>
+ <p class="mono" style="position:absolute;left:730px;width:150px;top:574px;text-align:center;font-size:30px;font-weight:600">12:20</p>
+ <div style="position:absolute;left:960px;top:445px;width:150px;height:115px;background:#111111"></div>
+ <p class="mono" style="position:absolute;left:960px;width:150px;top:574px;text-align:center;font-size:30px;font-weight:600">12:25</p>
+ <p style="position:absolute;left:20px;width:190px;top:215px;text-align:center;font-size:36px;font-weight:900">5분</p>
+ <p class="fragment out" data-fragment-index="1" style="position:absolute;left:250px;width:190px;top:12px;text-align:center;font-size:36px;font-weight:900">8분</p>
+ <p class="fragment" data-fragment-index="1" style="position:absolute;left:250px;width:190px;top:12px;text-align:center;font-size:36px;font-weight:900">7분</p>
+ <p style="position:absolute;left:480px;width:190px;top:100px;text-align:center;font-size:36px;font-weight:900">7분</p>
+ <p style="position:absolute;left:710px;width:190px;top:215px;text-align:center;font-size:36px;font-weight:900">5분</p>
+ <p class="fragment out" data-fragment-index="2" style="position:absolute;left:940px;width:190px;top:217px;text-align:center;font-size:36px;font-weight:900">2분</p>
+ <p class="fragment" data-fragment-index="2" style="position:absolute;left:940px;width:190px;top:217px;text-align:center;font-size:36px;font-weight:900">4분</p>
+ <div class="fragment move" data-fragment-index="1" style="position:absolute;left:960px;top:401px;width:150px;height:44px;background:#FFE14D;border:4px solid #111111;box-sizing:border-box;--dx:-690px;--dy:-333px;display:flex;align-items:center;justify-content:center"><span style="font-size:22px;font-weight:900">이예니 팀</span></div>
+ <div class="fragment" data-fragment-index="2" style="position:absolute;left:960px;top:369px;width:150px;height:32px;background:#FFF3B0;border:3px solid #111111;box-sizing:border-box"></div>
+ <div class="fragment" data-fragment-index="2" style="position:absolute;left:960px;top:337px;width:150px;height:32px;background:#FFF3B0;border:3px solid #111111;box-sizing:border-box"></div>
+ <div class="fragment" data-fragment-index="2" style="position:absolute;left:960px;top:305px;width:150px;height:32px;background:#FFF3B0;border:3px solid #111111;box-sizing:border-box"></div>
+ <div class="fragment" data-fragment-index="2" style="position:absolute;left:960px;top:273px;width:150px;height:32px;background:#FFF3B0;border:3px solid #111111;box-sizing:border-box"></div>
+ <div class="fragment" data-fragment-index="1" style="position:absolute;left:930px;top:153px;width:210px;text-align:center"><span class="fragment out" data-fragment-index="2" style="display:inline-block"><span class="tag ink" style="font-size:26px">추천</span></span></div>
+ <div class="fragment" data-fragment-index="2" style="position:absolute;left:700px;top:151px;width:210px;text-align:center"><span class="tag ink" style="font-size:26px">다음 팀 추천</span></div>
 </div>
-<div class="page"><span>시연 웹과 같은 계산, 도착 분포와 배식 속도는 가정값</span><span>11</span></div>
-<aside>30초. 핵심은 두 가지. 첫째, 이전 칸에서 처리 못 한 줄이 다음 칸으로 넘어가는 것까지 계산합니다. 둘째, 추천할 때마다 그 팀이 옮겨 갔다고 놓고 다시 계산합니다. 그래서 4팀이 12:25로 가면 다음 팀은 12:20을 받습니다.</aside>
+<div class="col" style="flex:1;gap:36px;justify-content:center">
+ <div class="row" style="gap:28px;font-size:26px;align-items:center;flex-wrap:wrap;white-space:nowrap"><span><span style="display:inline-block;width:26px;height:20px;background:#A8A69E;margin-right:8px"></span>앞에서 남은 줄</span><span><span style="display:inline-block;width:26px;height:20px;background:#111111;margin-right:8px"></span>새로 도착</span><span style="color:#B42318;font-weight:700"><span style="display:inline-block;width:36px;border-top:4px dashed #B42318;margin-right:8px;vertical-align:middle"></span>5분 배식 능력</span></div>
+ <p style="font-size:38px;font-weight:700;line-height:1.35"><span class="tag y" style="font-size:28px">1</span><br>남은 줄과 새로 온 학생이 쌓여 줄이 됨</p>
+ <p class="fragment" data-fragment-index="1" style="font-size:38px;font-weight:700;line-height:1.35"><span class="tag y" style="font-size:28px">2</span><br>팀이 옮기면 원래 칸에서 빠지고 새 칸에 더해짐</p>
+ <p class="fragment" data-fragment-index="2" style="font-size:38px;font-weight:700;line-height:1.35"><span class="tag y" style="font-size:28px">3</span><br>다른 팀이 몰리면 다음 추천이 바뀜</p>
+</div>
+</div>
+<div class="page"><span>시연 웹과 같은 계산</span><span>12</span></div>
+<aside>40초. 막대는 5분 칸마다 서 있는 줄입니다. 회색은 앞 칸에서 다 못 받고 넘어온 줄, 검은색은 새로 온 학생. 12:10은 빨간 선, 5분 배식 능력을 넘어서 8분을 기다립니다. (클릭) 이예니 팀이 추천대로 12:25로 옮기면, 12:10에서 빠지고 12:25에 더해서 다시 계산합니다. (클릭) 다른 팀들도 12:25로 몰리면 12:25가 4분이 되고, 다음 팀에게는 12:20을 추천합니다. 같은 시간을 모두에게 추천하지 않습니다.</aside>
 </section>
 
 <section id="feedback" class="foot-pad">
 <p class="eyebrow">04 TECHNOLOGY</p>
-<h2>기록이 쌓일수록 학교에 맞춰지는 예측</h2>
+<h2>기록 축적을 통해 예측 정확도를 향상</h2>
 <div class="row" style="margin-top:56px;gap:48px;align-items:stretch">
  <div class="card rise" style="flex:1"><p class="tag ink">지금 구현됨</p>
   <ul style="margin:28px 0 0;padding-left:36px;font-size:30px;line-height:1.6">
@@ -269,7 +299,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2B2B29}
   </ul></div>
 </div>
 <p class="rise d2" style="margin-top:48px;font-size:32px">한 번의 기록으로 바로 바뀌지 않음. <span class="mark">기록이 쌓여야</span> 예측이 정확해짐</p>
-<div class="page"><span>눈치밥</span><span>12</span></div>
+<div class="page"><span>눈치밥</span><span>13</span></div>
 <aside>20초. 지금 돌아가는 것과 앞으로 할 것을 나눠서 말씀드립니다. 계산 모델과 기록 저장, 배식 속도 보정은 구현돼 있습니다. 머신러닝 모델은 시뮬레이션 데이터로 시험만 했고, 실제 급식실 기록이 쌓이면 학습시킬 계획입니다.</aside>
 </section>
 
@@ -284,7 +314,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2B2B29}
    <tr><td style="padding:18px 0;border-bottom:1px solid #D8D6CE">배식대</td><td style="text-align:right;border-bottom:1px solid #D8D6CE" class="mono">2줄</td></tr>
    <tr><td style="padding:18px 0">점심 종료, 추천 마감</td><td style="text-align:right" class="mono">12:40, 12:25</td></tr>
   </table></div>
-<div class="page"><span>눈치밥</span><span>13</span></div>
+<div class="page"><span>눈치밥</span><span>14</span></div>
 <aside>25초. 모델에 넣은 학생 수, 입장 시각, 배식대, 점심시간은 학교 자료 그대로입니다. (말로) 이용률 80%, 배식 속도 분당 8.5명, 입장 후 도착 분포는 아직 가정값이고 실측 자료가 오면 바꿉니다.</aside>
 </section>
 
@@ -309,7 +339,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2B2B29}
   <div class="card rise d3" style="padding:28px 32px"><p class="small">가장 긴 줄</p><p class="num-m">132<span style="font-size:36px">명</span> → 87</p></div>
  </div>
 </div>
-<div class="page"><span>시뮬레이션 결과 (수락 50%면 평균 3.9분), 실제 도입 성과 아님</span><span>14</span></div>
+<div class="page"><span>시뮬레이션 결과 (수락 50%면 평균 3.9분)</span><span>15</span></div>
 <aside>40초. 같은 453명을 그대로 두고, 30%의 팀만 추천을 따른다고 계산했습니다. 12:10에 125명 몰리던 게 87명으로 내려가고, 평균 대기 5.7분이 4.1분, 가장 긴 줄은 132명에서 87명. 50%가 따르면 평균 3.9분. 이건 가정값으로 돌린 시뮬레이션이고 실제 성과는 아닙니다.</aside>
 </section>
 
@@ -324,7 +354,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2B2B29}
  <tr><td style="padding:18px 28px"><b>예측 오차</b></td><td style="padding:18px 28px" class="mono">실측 후</td><td style="padding:18px 28px">예측한 칸별 인원과 실제 도착 비교</td></tr>
 </table>
 <div class="postit rise d1" style="margin-top:44px;transform:none;padding:28px 40px"><p style="font-size:36px;font-weight:900">수상하게 되면 내년 3월부터 실측해서 발전시킬 계획</p><p style="font-size:28px;margin-top:10px">지금은 3학년 수가 부족해서 정확한 측정이 어렵다고 판단</p></div>
-<div class="page"><span>눈치밥</span><span>15</span></div>
+<div class="page"><span>눈치밥</span><span>16</span></div>
 <aside>25초. 아직 실제 도입 성과는 없습니다. 그래서 무엇으로 증명할지를 정해 뒀습니다. 평균 대기, 가장 긴 줄, 추천 수락률, 예측 오차. 지금은 3학년 수가 부족해서 정확한 측정이 어렵다고 판단했고, 이번 대회에서 수상하게 되면 내년 3월부터 실측해서 발전시켜 보고 싶습니다.</aside>
 </section>
 
@@ -335,8 +365,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2B2B29}
  <div class="card rise" style="flex:1"><p class="tag">사용자: 학생</p><p class="num" style="margin-top:28px">무료</p><p style="margin-top:24px">혼잡 예측, 방문 시간 추천, 교실 TV 안내</p></div>
  <div class="card rise d1" style="flex:1;background:#FFE14D"><p class="tag ink">구매자: 학교</p><p class="num" style="margin-top:28px">연 80<span style="font-size:56px">만원</span></p><p style="margin-top:24px">관리자 화면, 칸별 예측, 운영 리포트</p></div>
 </div>
-<p class="small rise d2" style="margin-top:40px">가격은 검증 전 사업 가설, 학교 1곳 기준</p>
-<div class="page"><span>눈치밥</span><span>16</span></div>
+<div class="page"><span>눈치밥</span><span>17</span></div>
 <aside>35초. 학생에게는 무료, 비용은 학교가 냅니다. 학교가 사는 건 줄어든 혼잡과 칸별 예측, 운영 리포트입니다. 연 80만 원은 아직 검증하지 않은 가설입니다.</aside>
 </section>
 
@@ -351,14 +380,17 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2B2B29}
    <div class="row" style="gap:20px;align-items:center"><span class="tag y">3</span><p>점심시간, 추천 마감</p></div>
   </div>
   <p class="small" style="margin-top:28px">계산과 추천 방식은 그대로</p></div>
- <div class="col" style="flex:1;gap:24px">
-  <div class="card rise d1"><h3>자율 참여</h3><p class="small" style="margin-top:10px">예정 시간과 달라도 불이익 없음, 강제하지 않음</p></div>
-  <div class="card rise d2"><h3>개인정보 최소</h3><p class="small" style="margin-top:10px">팀과 방문 시간만, 위치 추적 없음</p></div>
-  <div class="card rise d3"><h3>도입 순서</h3><p class="small" style="margin-top:10px">마송고 측정 → 시범 운영 → 인근 학교 [__]곳</p></div>
- </div>
+ <div class="card rise d1" style="flex:1;background:#FFE14D"><h3>소프트웨어 동아리에서 시작</h3>
+  <div class="col" style="margin-top:28px;gap:22px">
+   <div class="row" style="gap:20px;align-items:center"><span class="tag ink">1</span><p>우리 학교에서 시범 운영</p></div>
+   <div class="row" style="gap:20px;align-items:center"><span class="tag ink">2</span><p>인근 학교 소프트웨어 동아리에 연락</p></div>
+   <div class="row" style="gap:20px;align-items:center"><span class="tag ink">3</span><p>다른 학교에서도 활용</p></div>
+  </div>
 </div>
-<div class="page"><span>눈치밥</span><span>17</span></div>
-<aside>35초. 다른 학교에 가져갈 때 바꾸는 값은 세 가지뿐입니다. 학년별 인원과 입장 시각, 배식대와 배식 속도, 점심시간. 참여는 자율이고, 늦게 가도 불이익이 없습니다. 개인정보는 팀과 방문 시간만 씁니다.</aside>
+</div>
+<p class="rise d2" style="margin-top:56px;font-size:56px;font-weight:900;letter-spacing:-0.04em">→ <span class="mark">범용적인 모델 생성 가능</span></p>
+<div class="page"><span>눈치밥</span><span>18</span></div>
+<aside>25초. 학교마다 바꾸는 값은 세 가지뿐이고 계산 방식은 그대로입니다. 저희는 소프트웨어 동아리라서, 실현되면 먼저 우리 학교에서 시범 운영을 하고, 인근 학교 소프트웨어 동아리에 연락해 다른 학교에서도 쓸 수 있게 할 계획입니다. 그래서 범용적인 모델을 만들 수 있습니다.</aside>
 </section>
 
 <section id="closing" class="dark">
@@ -396,7 +428,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2B2B29}
    <li>도입 전후 비교: 위 가정으로 돌린 시뮬레이션, 수락 30% 가정</li>
   </ul></div>
 </div>
-<div class="page"><span>코드: github.com/ni-coli717/nunchibap (frontend/demo/school.js)</span><span>19</span></div>
+<div class="page"><span>코드: github.com/ni-coli717/nunchibap (frontend/demo/school.js)</span><span>20</span></div>
 <aside>질문 대비용. 계산 방식과 각 숫자의 출처, 가정인 값을 정리했습니다.</aside>
 </section>
 
@@ -420,8 +452,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2B2B29}
     const a = S[i].querySelector('aside'); document.getElementById('notes').textContent = a ? a.textContent.trim() : '';
     try { history.replaceState(null, '', '#' + (i + 1)); } catch (e) {}
   }
-  function next() { const f = F(S[i]).find(x => !x.classList.contains('visible')); if (f) f.classList.add('visible'); else show(i + 1); }
-  function prev() { const v = F(S[i]).filter(x => x.classList.contains('visible')); if (v.length) v.at(-1).classList.remove('visible'); else show(i - 1, true); }
+  const K = (f, k) => f.dataset.fragmentIndex != null ? +f.dataset.fragmentIndex : 1000 + k;   // 같은 번호는 한 번에
+  function next() { const fs = F(S[i]), hid = fs.map((f, k) => [f, K(f, k)]).filter(([f]) => !f.classList.contains('visible')); if (!hid.length) return show(i + 1); const m = Math.min(...hid.map(x => x[1])); hid.forEach(([f, k]) => k === m && f.classList.add('visible')); }
+  function prev() { const fs = F(S[i]), vis = fs.map((f, k) => [f, K(f, k)]).filter(([f]) => f.classList.contains('visible')); if (!vis.length) return show(i - 1, true); const m = Math.max(...vis.map(x => x[1])); vis.forEach(([f, k]) => k === m && f.classList.remove('visible')); }
   function key(e) {
     if (e.altKey || e.ctrlKey || e.metaKey) return false;
     const k = e.key;

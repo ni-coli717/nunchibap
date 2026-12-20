@@ -1,0 +1,20 @@
+<section id="how-built" class="foot-pad">
+<p class="eyebrow">04 TECHNOLOGY</p>
+<h2>연구를 바탕으로 만든 눈치밥 모델</h2>
+<div class="row" style="margin-top:48px;gap:0;align-items:stretch">
+ <div class="card rise" style="flex:1"><p class="tag">참고한 연구</p>
+  <p style="margin-top:24px;font-size:36px;font-weight:900">대기행렬 이론</p><p class="small" style="margin-top:6px">줄이 생기고 줄어드는 원리</p>
+  <p style="margin-top:24px;font-size:36px;font-weight:900">회귀 분석</p><p class="small" style="margin-top:6px">과거 기록으로 인원 예측</p>
+  <p style="margin-top:24px;font-size:36px;font-weight:900">선택 확률 모델</p><p class="small" style="margin-top:6px">추천을 받아들일 가능성</p></div>
+ <div style="width:96px;display:flex;align-items:center;justify-content:center"><x-shape kind="arrow-right" style="width:64px;height:54px;background:#111111"></x-shape></div>
+ <div class="card rise d1" style="flex:1"><p class="tag">파라미터 구성</p>
+  <p style="margin-top:24px;font-size:34px;line-height:1.75">배식 속도<br>학년별 도착 분포<br>급식 이용률<br>요일, 메뉴, 날씨<br>추천 수락률</p></div>
+ <div style="width:96px;display:flex;align-items:center;justify-content:center"><x-shape kind="arrow-right" style="width:64px;height:54px;background:#111111"></x-shape></div>
+ <div class="card rise d2" style="flex:1.25;background:#FFE14D"><p class="tag ink">눈치밥 모델</p>
+  <p style="margin-top:24px;font-size:36px;font-weight:900">칸별 인원 예측</p><p class="small" style="margin-top:6px;color:#111111">그래디언트 부스팅 회귀</p>
+  <p style="margin-top:24px;font-size:36px;font-weight:900">추천 수락 예측</p><p class="small" style="margin-top:6px;color:#111111">로지스틱 회귀</p>
+  <p style="margin-top:24px;font-size:36px;font-weight:900">기록으로 자동 보정</p><p class="small" style="margin-top:6px;color:#111111">선형 회귀로 예약과 실제 차이 보정</p></div>
+</div>
+<div class="page"><span>눈치밥</span><span>10</span></div>
+<aside>35초. 앞의 자료들을 바탕으로 모델을 구성했습니다. 대기행렬 이론에서 줄이 생기는 원리를, 회귀 분석에서 과거 기록으로 인원을 예측하는 방법을, 선택 확률 모델에서 추천을 받아들일 가능성을 가져왔습니다. 여기에 배식 속도, 학년별 도착 분포, 이용률, 요일, 메뉴, 날씨, 수락률을 파라미터로 넣었습니다. 칸별 인원은 그래디언트 부스팅 회귀로, 추천 수락은 로지스틱 회귀로 예측하고, 기록이 쌓이면 선형 회귀로 예약과 실제 인원 차이를 보정합니다. 기록이 10일 미만이면 계산식으로 돌리고, 20일부터는 AI가 기본 통계보다 정확할 때만 바꿉니다.</aside>
+</section>
