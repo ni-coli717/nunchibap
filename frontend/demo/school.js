@@ -19,8 +19,8 @@ const VIRTUAL = {
     { id: 'o7', name: '3-5 G팀', grade: 3, size: 4, slot: '12:10' }, { id: 'o8', name: '2-8 H팀', grade: 2, size: 4, slot: '12:10' },
   ],
 };
-const TEAM = { id: 'us', name: '이예니 팀', grade: 2, cls: 3, usual: '12:05',
-  members: [{ id: 'yn', name: '이예니', lead: true }, { id: 'jj', name: '주진성' }, { id: 'sa', name: '오수아' }, { id: 'jy', name: '이재영' }, { id: 'yg', name: '박유건' }] };
+const TEAM = { id: 'us', name: '알파 팀', grade: 2, cls: 3, usual: '12:05',
+  members: [{ id: 'yn', name: '알파', lead: true }, { id: 'jj', name: '베타' }, { id: 'sa', name: '감마' }, { id: 'jy', name: '델타' }, { id: 'yg', name: '엡실론' }] };
 
 const mins = t => +t.slice(0, 2) * 60 + +t.slice(3);
 const hm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
@@ -40,7 +40,7 @@ function baseArrivals() {
   }
   return out;
 }
-// 처음 상태: 기본 도착 안에 이예니 팀(12:05)과 다른 팀들(12:10)이 이미 들어 있다. 팀이 옮기면 원래 칸에서 빼고 새 칸에 더한다.
+// 처음 상태: 기본 도착 안에 알파 팀(12:05)과 다른 팀들(12:10)이 이미 들어 있다. 팀이 옮기면 원래 칸에서 빼고 새 칸에 더한다.
 function initial() {
   return { base: baseArrivals(), groups: [{ id: TEAM.id, grade: TEAM.grade, size: TEAM.members.length, slot: TEAM.usual, home: TEAM.usual }, ...VIRTUAL.others.map(o => ({ ...o, home: o.slot }))],
     absent: [], feedback: [] };

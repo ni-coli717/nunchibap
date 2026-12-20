@@ -8,7 +8,7 @@
 const N = window.NBS, $ = id => document.getElementById(id), clone = o => JSON.parse(JSON.stringify(o));
 const KW = { f: '여유', m: '보통', b: '혼잡' }, lv = k => `<span class="lv k-${k}">${KW[k]}</span>`;
 const T = N.TEAM, MEM = T.members, US = T.id, NAME = id => MEM.find(x => x.id === id).name;
-const ABSENT = 'sa', LATE = 'yn';                     // 참석 변동: 오수아 · 지각(잠듦): 이예니
+const ABSENT = 'sa', LATE = 'yn';                     // 참석 변동: 감마 · 지각(잠듦): 알파
 const EMBED = /\/component\//.test(location.pathname), FRAMED = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
 if (EMBED && FRAMED) try { window.parent.postMessage({ isStreamlitMessage: true, apiVersion: 1, type: 'streamlit:componentReady' }, '*'); } catch (e) { /* 무시 */ }
 
@@ -55,12 +55,12 @@ const STEPS = [
   { sc: 0, hint: 'toFb', cap: '', apply: s => ({ m: N.move(s.m, US, P1REC().time), ui: { ...s.ui, screen: 'confirm', sheet: false, sel: null, tvon: true } }) },
   { sc: 0, hint: 'send', cap: '', apply: s => set(s, { tvon: false, screen: 'feedback', clock: '16:35', fb: { time: us(s.m).slot, wait: '0~3분' } }) },
   { sc: 0, hint: 'toP2', cap: '', apply: s => set(s, { screen: 'done' }) },
-  // PART 02 · 1 오수아의 불참과 재참석
-  { sc: 1, hint: 'tg-sa', cap: '오수아의 불참과 재참석', apply: s => s },
-  { sc: 1, hint: 'tg-sa', cap: '오수아의 불참과 재참석', apply: s => set(absent(s, true), { say: 1 }) },
-  { sc: 1, hint: null, cap: '오수아의 불참과 재참석', apply: s => set(absent(s, false), { say: 2 }) },
+  // PART 02 · 1 감마의 불참과 재참석
+  { sc: 1, hint: 'tg-sa', cap: '감마의 불참과 재참석', apply: s => s },
+  { sc: 1, hint: 'tg-sa', cap: '감마의 불참과 재참석', apply: s => set(absent(s, true), { say: 1 }) },
+  { sc: 1, hint: null, cap: '감마의 불참과 재참석', apply: s => set(absent(s, false), { say: 2 }) },
   // PART 02 · 2 프린터 → 혼잡 → 대안 추천
-  { sc: 2, hint: 't-12:10', cap: '이예니가 프린터를 써야 하는 날', apply: s => s },
+  { sc: 2, hint: 't-12:10', cap: '알파가 프린터를 써야 하는 날', apply: s => s },
   { sc: 2, hint: 'rec', cap: '12:10에 가면?', apply: s => set(s, { sel: '12:10', ph: 'queue' }) },
   { sc: 2, hint: 'r-top', cap: '덜 붐비는 시간과 비교', apply: s => set(s, { sheet: true, want: '12:10', from: '12:10', ph: 'cmp' }) },
   { sc: 2, hint: null, cap: '팀 5명이 시간을 옮김', apply: s => ({ m: N.move(s.m, US, recs(s.m, '12:10', '12:10')[0].time), ui: { ...s.ui, screen: 'confirm', sheet: false, sel: null, ph: 'moved' } }) },
@@ -217,7 +217,7 @@ function spec(s, sc) {
     if (ph === 0) {
       P(LATE, desk[0], desk[1], { html: sleeper() }); B.push({ x: desk[0] + 20, y: 200, text: 'Zzz…' });
       friends.forEach((x, k) => P(x.id, 400 + (k % 2) * 76, 200 + Math.floor(k / 2) * 110));
-      B.push({ x: 438, y: 140, text: '예니 어디 갔어?' });
+      B.push({ x: 438, y: 140, text: '알파 어디 갔어?' });
     } else if (ph === 1) {
       if (walk === 'wake') P(LATE, desk[0] - 60, 270, { y: true }); else P(LATE, desk[0], desk[1], { html: sleeper() });
       friends.forEach((x, k) => P(x.id, 210 + (k % 2) * 80, 190 + Math.floor(k / 2) * 110));
