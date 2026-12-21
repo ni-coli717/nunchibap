@@ -20,6 +20,13 @@ ARROWS = {  # 아티팩트 전용 <x-shape> → 일반 SVG
 }
 
 
+BLOBS = {  # 아티팩트에 올린 이미지 id → 로컬 파일 (없으면 QR)
+    "c6512887502151c921fc35f487e2cd65": "img/ivan.png",
+    "b252a61c6577a1a680dcdfcc3e6cc6db": "img/rambandara.png",
+    "971ec11df808b110f9213fffd532fda4": "img/aci.png",
+}
+
+
 def convert(sec: str) -> str:
     def shape(m: re.Match) -> str:
         kind, style = m.group(1), m.group(2) or ""
@@ -29,7 +36,7 @@ def convert(sec: str) -> str:
             return f'<div style="{style}"></div>'
         return f'<svg viewBox="0 0 70 60" style="{style};background:none" aria-hidden="true">{inner.format(c=color)}</svg>'
     sec = re.sub(r'<x-shape kind="([a-z-]+)"(?: style="([^"]*)")?></x-shape>', shape, sec)
-    sec = re.sub(r'src="/?_blob/[0-9a-f]+"', 'src="qr.svg"', sec)          # 아티팩트에 올린 QR → 같은 QR 파일
+    sec = re.sub(r'src="/?_blob/([0-9a-f]+)"', lambda m: f'src="{BLOBS.get(m[1], "qr.svg")}"', sec)  # 아티팩트 업로드 → 같은 로컬 파일
     sec = sec.replace("nunchibap.streamlit.app/?demo=1",
                       '<a href="https://nunchibap.streamlit.app/?demo=1" target="_blank" rel="noopener" style="color:inherit">nunchibap.streamlit.app/?demo=1</a>')
     return sec
