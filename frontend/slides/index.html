@@ -238,13 +238,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2B2B29}
  <div style="width:80px;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 70 60" style="width:56px;height:46px;background:#111111;background:none" aria-hidden="true"><path d="M0 30 H62 M44 10 L66 30 L44 50" fill="none" stroke="#111111" stroke-width="10"/></svg></div>
  <div class="card" style="flex:1;padding:28px 32px;background:#FFE14D"><p style="font-size:36px;font-weight:900">후보 시간 비교, 동적 갱신</p><p class="small" style="margin-top:6px;color:#111111">팀이 옮기면 수요를 다시 반영</p></div>
 </div>
-<p class="tag rise d1" style="margin-top:48px;font-size:26px">실측 이후: 후보 모델</p>
-<div class="row rise d1" style="margin-top:20px;gap:24px;align-items:stretch">
+<p class="tag fragment" data-fragment-index="1" style="margin-top:48px;font-size:26px">실측 이후: 후보 모델</p>
+<div class="row fragment" data-fragment-index="1" style="margin-top:20px;gap:24px;align-items:stretch">
  <div class="card" style="flex:1;padding:28px 32px;background:#F4F3EF;border-style:dashed"><p style="font-size:32px;font-weight:900">그래디언트 부스팅</p><p class="small" style="margin-top:6px">칸별 도착 인원 예측</p></div>
  <div class="card" style="flex:1;padding:28px 32px;background:#F4F3EF;border-style:dashed"><p style="font-size:32px;font-weight:900">로지스틱 회귀</p><p class="small" style="margin-top:6px">추천 수락 여부 예측</p></div>
  <div class="card" style="flex:1;padding:28px 32px;background:#F4F3EF;border-style:dashed"><p style="font-size:32px;font-weight:900">배식 속도 보정</p><p class="small" style="margin-top:6px">실측 기록 기반</p></div>
 </div>
-<p class="rise d2" style="margin-top:36px;font-size:30px;line-height:1.5">요일, 메뉴, 날씨는 향후 입력 후보. 날짜 기준 검증에서 <span class="mark">기준 모델보다 오차가 작을 때만</span> 채택</p>
+<p class="fragment" data-fragment-index="1" style="margin-top:36px;font-size:30px;line-height:1.5">요일, 메뉴, 날씨는 향후 입력 후보. 날짜 기준 검증에서 <span class="mark">기준 모델보다 오차가 작을 때만</span> 채택</p>
 <div class="page"><span>눈치밥</span><span>10</span></div>
 <aside>35초. 지금 시연에서 돌아가는 건 위쪽입니다. 학년별로 가정한 도착 분포를 넣고, 대기행렬로 앞 칸에서 남은 줄까지 더해 대기를 계산하고, 후보 시간을 비교해서 추천합니다. 팀이 옮기면 그 선택을 다시 수요에 반영합니다. 아래쪽은 실측 기록이 쌓인 뒤의 후보입니다. 도착 인원은 그래디언트 부스팅, 추천 수락은 로지스틱 회귀, 배식 속도는 실측 기록으로 보정합니다. 요일, 메뉴, 날씨는 앞으로 넣을 입력이고, 날짜별로 나눠 검증해서 기준 모델보다 오차가 작을 때만 바꿉니다.</aside>
 </section>
@@ -465,15 +465,15 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2B2B29}
    <div class="row" style="gap:20px;align-items:center"><span class="tag y">3</span><p>점심시간, 추천 마감</p></div>
   </div>
   <p class="small" style="margin-top:24px">학교별 설정 조정 가능. 단, 배식 속도와 도착 분포 재추정, 시범 검증 필요</p></div>
- <div class="card rise d1" style="flex:1;background:#FFE14D"><h3>소프트웨어 동아리에서 시작</h3>
+ <div class="card fragment" data-fragment-index="1" style="flex:1;background:#FFE14D"><h3>소프트웨어 동아리에서 시작</h3>
   <div class="col" style="margin-top:28px;gap:22px">
    <div class="row" style="gap:20px;align-items:center"><span class="tag ink">1</span><p>우리 학교에서 시범 운영</p></div>
    <div class="row" style="gap:20px;align-items:center"><span class="tag ink">2</span><p>인근 학교 소프트웨어 동아리에 연락</p></div>
-   <div class="row" style="gap:20px;align-items:center"><span class="tag ink">3</span><p>다른 학교에서도 활용</p></div>
+   <div class="row" style="gap:20px;align-items:center"><span class="tag ink">3</span><p>김포 관내 학교로 확대</p></div>
   </div>
 </div>
 </div>
-<p class="rise d2" style="margin-top:56px;font-size:56px;font-weight:900;letter-spacing:-0.04em">→ <span class="mark">범용적인 모델 생성 가능</span></p>
+<p class="fragment" data-fragment-index="2" style="margin-top:56px;font-size:56px;font-weight:900;letter-spacing:-0.04em">→ <span class="mark">범용적인 모델 생성 가능</span></p>
 <div class="page"><span>눈치밥</span><span>18</span></div>
 <aside>25초. 학교마다 학년별 인원과 입장 시각, 배식대와 배식 속도, 점심시간을 설정으로 바꿀 수 있습니다. 다만 설정만 바꾼다고 정확도가 보장되지는 않아서, 그 학교의 배식 속도와 도착 분포를 다시 재고 시범 검증을 해야 합니다. 저희는 소프트웨어 동아리라서 먼저 우리 학교에서 시범 운영하고, 인근 학교 소프트웨어 동아리에 연락해 다른 학교에서도 쓸 수 있게 할 계획입니다.</aside>
 </section>
