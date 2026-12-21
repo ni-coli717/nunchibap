@@ -1,14 +1,19 @@
 <section id="school" class="foot-pad">
 <p class="eyebrow">05 VALIDATION</p>
-<h2>마송고 실제 조건을 넣은 모델</h2>
-<div class="card rise" style="margin-top:56px">
-  <table style="width:100%;font-size:40px;border-collapse:collapse">
-   <tr><th style="text-align:left;padding:14px 0;border-bottom:4px solid #111111">항목</th><th style="text-align:right;padding:14px 0;border-bottom:4px solid #111111">학교 자료</th></tr>
-   <tr><td style="padding:18px 0;border-bottom:1px solid #D8D6CE">재학생</td><td style="text-align:right;border-bottom:1px solid #D8D6CE" class="mono">566명</td></tr>
-   <tr><td style="padding:18px 0;border-bottom:1px solid #D8D6CE">입장 시각 (3학년, 2학년, 1학년)</td><td style="text-align:right;border-bottom:1px solid #D8D6CE" class="mono">12:00, 12:05, 12:10</td></tr>
-   <tr><td style="padding:18px 0;border-bottom:1px solid #D8D6CE">배식대</td><td style="text-align:right;border-bottom:1px solid #D8D6CE" class="mono">2줄</td></tr>
-   <tr><td style="padding:18px 0">점심 종료, 추천 마감</td><td style="text-align:right" class="mono">12:40, 12:25</td></tr>
-  </table></div>
+<h2>학교 자료와 시연 모형 가정</h2>
+<div class="row" style="margin-top:40px;gap:40px;align-items:stretch">
+ <div class="card rise" style="flex:1"><p class="tag ink">학교 자료</p>
+  <table style="width:100%;font-size:30px;border-collapse:collapse;margin-top:16px"><tr><th style="text-align:left;padding:10px 0;border-bottom:3px solid #111111">학년</th><th style="text-align:right;padding:10px 0;border-bottom:3px solid #111111">학급</th><th style="text-align:right;padding:10px 0;border-bottom:3px solid #111111">학생</th><th style="text-align:right;padding:10px 0;border-bottom:3px solid #111111">입장 시작</th></tr><tr><td style="padding:10px 0;border-bottom:1px solid #D8D6CE;text-align:left">3학년</td><td style="padding:10px 0;border-bottom:1px solid #D8D6CE;text-align:right" class="mono">8</td><td style="padding:10px 0;border-bottom:1px solid #D8D6CE;text-align:right" class="mono">200</td><td style="padding:10px 0;border-bottom:1px solid #D8D6CE;text-align:right" class="mono">12:00</td></tr><tr><td style="padding:10px 0;border-bottom:1px solid #D8D6CE;text-align:left">2학년</td><td style="padding:10px 0;border-bottom:1px solid #D8D6CE;text-align:right" class="mono">8</td><td style="padding:10px 0;border-bottom:1px solid #D8D6CE;text-align:right" class="mono">157</td><td style="padding:10px 0;border-bottom:1px solid #D8D6CE;text-align:right" class="mono">12:05</td></tr><tr><td style="padding:10px 0;border-bottom:1px solid #D8D6CE;text-align:left">1학년</td><td style="padding:10px 0;border-bottom:1px solid #D8D6CE;text-align:right" class="mono">8</td><td style="padding:10px 0;border-bottom:1px solid #D8D6CE;text-align:right" class="mono">209</td><td style="padding:10px 0;border-bottom:1px solid #D8D6CE;text-align:right" class="mono">12:10</td></tr><tr><td style="padding:10px 0;text-align:left">합계</td><td style="padding:10px 0;text-align:right" class="mono">24</td><td style="padding:10px 0;text-align:right" class="mono">566</td><td style="padding:10px 0;text-align:right" class="mono"></td></tr></table>
+  <p style="margin-top:20px;font-size:28px;line-height:1.55">배식대 2줄, 점심 12:00~12:40<br>학년별 입장 시각 전에는 방문 불가</p></div>
+ <div class="card rise d1" style="flex:1;background:#F4F3EF;border-style:dashed"><p class="tag">시연 모형 가정 (실측 아님)</p>
+  <ul style="margin:20px 0 0;padding-left:34px;font-size:28px;line-height:1.6">
+   <li>급식 이용률 80%: 모의 당일 453명</li>
+   <li>배식: 한 줄 분당 8.5명 × 2줄 = 5분 85명</li>
+   <li>입장 후 5분 칸별 도착 비율: 40, 26, 16, 10, 5, 3%</li>
+   <li>다른 팀 8팀 42명 + 알파 팀 5명 (453명 안에 포함)</li>
+   <li>추천 마감 12:25: 서비스 설계상 제한 (학교 입장 제한과 다름)</li>
+  </ul></div>
+</div>
 <div class="page"><span>눈치밥</span><span>14</span></div>
-<aside>25초. 모델에 넣은 학생 수, 입장 시각, 배식대, 점심시간은 학교 자료 그대로입니다. (말로) 이용률 80%, 배식 속도 분당 8.5명, 입장 후 도착 분포는 아직 가정값이고 실측 자료가 오면 바꿉니다.</aside>
+<aside>25초. 왼쪽은 학교 자료 그대로입니다. 학년별 학급과 학생 수, 입장 시각, 배식대 2줄, 점심 12시부터 12시 40분. 오른쪽은 시연 계산에 넣은 가정값입니다. 이용률 80%로 모의 당일 453명, 배식 속도 분당 8.5명씩 두 줄, 입장 후 도착 비율. 추천 마감 12:25는 식사 시간을 남기려고 서비스에서 정한 제한이고, 학교 규칙은 아닙니다. 가정값은 실측하면 바꿉니다.</aside>
 </section>

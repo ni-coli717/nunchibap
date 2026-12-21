@@ -65,3 +65,23 @@ def test_frontend_bundle(name):
 def test_pages_run(page):
     at = AppTest.from_file(str(ROOT / page), default_timeout=60).run()
     assert not at.exception, at.exception
+
+
+def test_feedback_is_saved_and_corrects_serving_speed():
+    """하교 후 기록이 파일에 저장되고, 예상보다 덜 기다리면 배식 속도(μ)가 0.8·어제 + 0.2·추정으로 올라간다."""
+    import nb_core as nb
+    S = nb.load()
+    S["user"] = {"name": "알파", "grade": 2, "cls": 3, "points": 0}
+    nb.ensure_team(S)
+    d = nb.target_date(S)
+    slot = nb.recommend(S, d, nb.slots(S)[1])[0]["time"]
+    nb.book(S, d, slot, "추천")
+    rows = nb.queue(S, d)
+    expected = nb.slot_row(rows, slot)["wait"]
+    mu0 = S["settings"]["mu"]
+    rec = nb.send_feedback(S, d, {"ate": "예", "bucket": "0~3분"})
+    again = nb.load()
+    assert again["feedback"][-1]["date"] == rec["date"] and again["feedback"][-1]["wait"] == 1.5
+    if expected > 1.5:
+        assert again["settings"]["mu"] > mu0
+        assert again["settings"]["muHistory"][-1]["from"] == mu0

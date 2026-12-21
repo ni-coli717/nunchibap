@@ -1,24 +1,25 @@
 <section id="appx-inputs" class="foot-pad">
 <p class="eyebrow">부록: 질의응답용</p>
 <h2>모델 입력과 계산</h2>
-<div class="row" style="margin-top:48px;gap:48px;align-items:stretch">
- <div class="card" style="flex:1"><h3>계산</h3>
-  <ul style="margin:20px 0 0;padding-left:36px;font-size:26px;line-height:1.6">
-   <li>칸 = 12:00부터 5분 단위, 학년 입장 전 칸은 추천 안 함</li>
-   <li>칸의 줄 = 앞 칸 남은 줄 + 이 칸 도착</li>
-   <li>예상 대기 = 줄 ÷ (8.5 × 2)명/분</li>
-   <li>추천 = 그 팀이 옮겨 갔을 때 대기가 가장 짧은 칸 (12:25까지)</li>
-   <li>팀 이동: 원래 칸 −인원, 새 칸 +인원, 총인원 그대로</li>
+<div class="row" style="margin-top:40px;gap:40px;align-items:stretch">
+ <div class="card" style="flex:1"><h3>계산 (5분 칸)</h3>
+  <ul style="margin:18px 0 0;padding-left:34px;font-size:26px;line-height:1.55">
+   <li>신규 도착 A, 이월 줄 B, 칸의 줄 Q = A + B (명)</li>
+   <li>5분 배식 능력 C = 8.5 × 2 × 5 = 85명</li>
+   <li>다음 칸 이월 = max(0, Q − 85)</li>
+   <li>예상 대기 W = round(Q ÷ 17) 분</li>
+   <li>추천: 후보 칸마다 팀 이동을 가정해 W 비교, 같으면 희망 시각에 가까운 칸 (12:25까지)</li>
+   <li>불참 −1, 복귀 +1, 이동은 원래 칸 빼고 새 칸 더함</li>
   </ul></div>
  <div class="card" style="flex:1"><h3>출처와 상태</h3>
-  <ul style="margin:20px 0 0;padding-left:36px;font-size:26px;line-height:1.6">
-   <li>학생 수, 학급: 학교 재학생 현황 (566명)</li>
-   <li>입장 시각, 배식대, 점심시간: 학교 운영 방식</li>
-   <li>대기 체감: 1차 설문 43명</li>
-   <li>이용률, 배식 속도, 도착 분포: 가정, 측정 예정</li>
-   <li>도입 전후 비교: 위 가정으로 돌린 시뮬레이션, 수락 30% 가정</li>
+  <ul style="margin:18px 0 0;padding-left:34px;font-size:26px;line-height:1.55">
+   <li>학교 자료: 재학생 566명, 학급, 입장 시각, 배식대 2줄, 점심시간</li>
+   <li>설문: 마송고 학생 43명 자기 응답</li>
+   <li>가정: 이용률 80%(453명), 배식 속도, 도착 비율 40, 26, 16, 10, 5, 3%</li>
+   <li>15장: 9팀 47명 이동 모의 시나리오 (453명 중 약 10%), 평균 대기 지표는 칸별 신규 도착 가중 평균</li>
+   <li>단순화: 줄별 불균형, 개별 도착 시각, 좌석, 메뉴별 속도는 미반영</li>
   </ul></div>
 </div>
-<div class="page"><span>코드: github.com/ni-coli717/nunchibap (frontend/demo/school.js)</span><span>20</span></div>
-<aside>질문 대비용. 계산 방식과 각 숫자의 출처, 가정인 값을 정리했습니다.</aside>
+<div class="page"><span>코드: github.com/ni-coli717/nunchibap (frontend/demo/school.js, nb_core.py)</span><span>20</span></div>
+<aside>질문 대비용. 계산식, 실측과 가정의 구분, 15장 시나리오를 정리했습니다. 발표 중에는 넘깁니다.</aside>
 </section>
